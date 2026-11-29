@@ -81,10 +81,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-.ov { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(8,8,8,.82); backdrop-filter: blur(6px); }
+.ov { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--scrim); backdrop-filter: blur(6px); }
 .box { width: min(420px, 100%); background: var(--bg2); border: 1px solid var(--bd2); border-radius: 20px; padding: 28px 24px 24px; text-align: center; outline: none; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
 .ring { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.ring.bad { background: rgba(255,90,90,.12); color: var(--err); }
+.ring.bad { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
 .spin { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--bd2); border-top-color: var(--pr); animation: spin .8s linear infinite; }
 h2 { font-size: 20px; margin-bottom: 6px; }
 .d { font-size: 14px; color: var(--txt2); line-height: 1.5; margin-bottom: 8px; }
@@ -96,7 +96,7 @@ h2 { font-size: 20px; margin-bottom: 6px; }
 .phases li.now { color: var(--txt); font-weight: 600; }
 .phases li.done { color: var(--txt2); }
 .ic { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--bd2); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.done .ic { background: var(--ok); border-color: var(--ok); color: #05210f; }
+.done .ic { background: var(--ok); border-color: var(--ok); color: var(--on-ok); }
 .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--pr); animation: pulse 1s ease-in-out infinite; }
 .slow { margin-top: 14px; padding: 10px 12px; background: var(--bg3); border-radius: var(--radius); font-size: 13px; color: var(--txt2); }
 .btns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }

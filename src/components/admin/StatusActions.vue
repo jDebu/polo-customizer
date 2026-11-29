@@ -12,7 +12,7 @@ const icon = computed(() => ({ pending_validation: 'check', confirmed: 'box', in
 <template>
   <div class="sa" :class="{ compact }">
     <template v-if="next">
-      <button class="btn btn-primary" :class="compact ? 'btn-sm' : ''" :disabled="busy" @click="emit('advance')">
+      <button class="btn btn-primary" :class="[compact ? 'btn-sm' : '', { okb: order.status === 'pending_validation' }]" :disabled="busy" @click="emit('advance')">
         <Icon :name="icon" :size="18" /> {{ next.label }}
       </button>
       <button v-if="order.status === 'pending_validation'" class="btn btn-ghost rej" :class="compact ? 'btn-sm' : ''" :disabled="busy" @click="emit('reject')">
@@ -30,7 +30,9 @@ const icon = computed(() => ({ pending_validation: 'check', confirmed: 'box', in
 .sa { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sa .btn { min-height: 44px; gap: 8px; }
 .compact .btn { min-height: 40px; }
-.rej { color: #ff8a8a; }
+.rej { color: var(--err); }
+.okb { background: var(--ok); color: var(--on-ok); }
+.okb:not(:disabled):hover { background: var(--ok); filter: brightness(1.1); box-shadow: none; }
 .done { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--txt2); }
 .btn:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
 </style>

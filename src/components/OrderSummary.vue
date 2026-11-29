@@ -44,7 +44,7 @@ const grand = computed(() => (store.delivery.department ? store.total : store.su
         <span>{{ store.delivery.department ? `Envío — ${tier}` : 'Envío (elige departamento)' }}</span>
         <span>{{ store.delivery.department ? `S/ ${store.delivery.rate}` : '—' }}</span>
       </div>
-      <div class="row total"><span>Total <small>· {{ store.totalPieces }} polo{{ store.totalPieces === 1 ? '' : 's' }}</small></span><span class="red">S/ {{ grand }}</span></div>
+      <div class="row total"><span>Total <small>· {{ store.totalPieces }} polo{{ store.totalPieces === 1 ? '' : 's' }}</small></span><span class="gt">S/ {{ grand }}</span></div>
     </div>
     <p v-if="props.delivery && store.delivery.department" class="ship">Envío por <b>Olva Courier</b> · 2–5 días hábiles</p>
   </section>
@@ -55,7 +55,7 @@ const grand = computed(() => (store.delivery.department ? store.total : store.su
 .top .section-label { margin: 6px 0 0; }
 .seg { display: inline-flex; border: 1px solid var(--bd2); border-radius: 999px; padding: 2px; flex-shrink: 0; }
 .seg button { min-height: 32px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: var(--txt2); font-size: 12.5px; font-weight: 600; }
-.seg button.on { background: var(--txt); color: #0d0d0d; }
+.seg button.on { background: var(--txt); color: var(--bg); }
 .seg button:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
 .grid { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .tile { position: relative; aspect-ratio: 92 / 96; border-radius: 10px; background: linear-gradient(160deg, #e6e8ed, #cdd1d9); padding: 4px; }
@@ -66,6 +66,7 @@ const grand = computed(() => (store.delivery.department ? store.total : store.su
 .lines .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--bd); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 6px 0 8px; border: 1px solid var(--bd2); vertical-align: -1px; }
 .row.total { font-size: 17px; font-weight: 700; border-bottom: none; padding-top: 12px; }
+.gt { color: var(--txt); font-variant-numeric: tabular-nums; }
 .row.total small { font-size: 12px; font-weight: 500; color: var(--txt2); }
 .ship { margin-top: 10px; padding: 10px 12px; background: var(--bg3); border-radius: var(--radius); font-size: 13px; color: var(--txt2); }
 </style>

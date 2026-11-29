@@ -54,7 +54,8 @@ function confirmReject(reason: string) {
   const o = byId(rejectId.value)
   rejectId.value = null
   if (!o) return
-  const note = reason ? `Rechazado: ${reason}${o.notes ? ` · ${o.notes}` : ''}` : o.notes
+  // Primera línea = motivo (lo ve el cliente en el seguimiento); lo demás es interno
+  const note = reason ? `Rechazado: ${reason}${o.notes ? `\n${o.notes}` : ''}` : o.notes
   void admin.setStatus(o, 'rejected', { notes: note }, 'Pedido rechazado')
   voucherId.value = null
 }

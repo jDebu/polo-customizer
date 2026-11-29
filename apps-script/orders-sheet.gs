@@ -50,6 +50,7 @@ function setupSheets() {
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || ''
   if (action === 'catalog') return json_({ ok: true, catalog: readCatalog_() })
+  if (action === 'track') return json_(track_(e.parameter.id))
   // Antes devolvía TODOS los pedidos a cualquiera con la URL. Ahora no.
   return json_({ ok: true, service: 'poloprint-orders', v: 2 })
 }
@@ -136,10 +137,61 @@ function updateOrder_(d) {
     }
     if (d.estimatedDelivery !== undefined) set('estimatedDelivery', clip_(d.estimatedDelivery))
     if (d.notes !== undefined) set('notes', clip_(d.notes))
+    CacheService.getScriptCache().remove('t:' + String(d.orderId)) // el cliente ve el cambio de inmediato
     return { ok: true }
   } finally {
     lock.releaseLock()
   }
+}
+
+/* ═════════ Seguimiento público ═════════ */
+
+/**
+ * El cliente consulta con su número de pedido. Devuelve SOLO lo necesario para mostrar el avance:
+ * nunca nombre, DNI, teléfono, dirección, voucher ni notas internas.
+ */
+function track_(rawId) {
+  const id = String(rawId || '').toUpperCase().trim()
+  if (!ORDER_ID_RE.test(id)) return { ok: false, error: 'Número de pedido no válido' }
+  const cache = CacheService.getScriptCache()
+  const hit = cache.get('t:' + id)
+  if (hit) return JSON.parse(hit)
+
+  // Freno general contra rastreo masivo de números (solo cuenta las consultas que no estaban en caché)
+  const n = Number(cache.get('trk') || 0)
+  if (n >= 120) return { ok: false, error: 'Demasiadas consultas. Intenta de nuevo en un minuto.' }
+  cache.put('trk', String(n + 1), 60)
+
+  const sh = ordersSheet_()
+  const headers = headersOf_(sh)
+  const row = findRow_(sh, headers, id)
+  let out
+  if (row < 0) {
+    out = { ok: false, error: 'No encontramos un pedido con ese número' }
+    cache.put('t:' + id, JSON.stringify(out), 20)
+    return out
+  }
+  const vals = sh.getRange(row, 1, 1, headers.length).getValues()[0]
+  const get = function (name) {
+    const c = colOf_(headers, name)
+    const v = c > 0 ? vals[c - 1] : ''
+    return v instanceof Date ? v.toISOString() : v
+  }
+  const status = String(get('status') || 'pending_validation')
+  // Solo el motivo de rechazo (primera línea tras «Rechazado:»); el resto de las notas es interno
+  let reason = ''
+  const m = /^Rechazado:\s*([^\n]*)/.exec(String(get('notes') || ''))
+  if (status === 'rejected' && m) reason = m[1].trim()
+  out = {
+    ok: true,
+    order: {
+      orderId: id, createdAt: get('createdAt'), status: status, statusUpdatedAt: get('statusUpdatedAt'),
+      estimatedDelivery: get('estimatedDelivery'), size: get('size'), quantity: get('quantity'), poloColor: get('poloColor'),
+      variants: get('variants'), total: get('total'), deliveryDept: get('deliveryDept'), paymentMethod: get('paymentMethod'), reason: reason,
+    },
+  }
+  cache.put('t:' + id, JSON.stringify(out), 15) // 15 s: muchas pestañas abiertas no multiplican la carga
+  return out
 }
 
 /* ═════════ Catálogo ═════════ */

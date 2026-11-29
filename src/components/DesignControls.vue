@@ -178,14 +178,14 @@ const colorName = computed(() => POLO_COLORS.find(c => c.value === store.design.
 .sz-head b { color: var(--txt); font-variant-numeric: tabular-nums; }
 .sz-row { display: flex; align-items: center; gap: 10px; }
 .rnd { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--bd2); background: var(--bg3); color: var(--txt); display: inline-flex; align-items: center; justify-content: center; }
-.rnd:hover { border-color: #666; }
+.rnd:hover { border-color: var(--hover-bd); }
 .rnd:focus-visible, .act:focus-visible, .thumb:focus-visible, .chip:focus-visible, .ly:focus-visible, .swatch:focus-visible, .seg button:focus-visible, .sel:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
 input[type=range] { flex: 1; min-width: 0; height: 44px; padding: 0; background: transparent; border: none; accent-color: var(--pr); }
 
 .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .act { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--bd); background: var(--bg3); color: var(--txt); border-radius: var(--radius); font-size: 12px; font-weight: 600; transition: border-color .18s; }
-.act:hover { border-color: #666; }
-.act.danger { color: #ff8a8a; }
+.act:hover { border-color: var(--hover-bd); }
+.act.danger { color: var(--err); }
 
 .thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .thumb { position: relative; display: block; flex: 0 0 auto; width: 60px; height: 60px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #222; }
@@ -196,8 +196,8 @@ input[type=range] { flex: 1; min-width: 0; height: 44px; padding: 0; background:
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--bd); background: transparent; color: var(--txt2); border-radius: 10px; font-size: 12px; text-align: left; }
 .chip b { color: var(--txt); font-size: 13px; font-variant-numeric: tabular-nums; }
-.chip:hover { border-color: #666; }
-.chip.on { border-color: var(--ac-dark); background: rgba(34,255,122,.06); }
+.chip:hover { border-color: var(--hover-bd); }
+.chip.on { border-color: var(--ac-dark); background: color-mix(in srgb, var(--ac) 8%, transparent); }
 .sel { width: 100%; min-height: 44px; }
 
 .lay { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
@@ -213,7 +213,7 @@ input[type=range] { flex: 1; min-width: 0; height: 44px; padding: 0; background:
 .ck { color: #fff; mix-blend-mode: difference; }
 .seg { display: flex; gap: 4px; }
 .seg button { flex: 1; min-height: 44px; border: 1px solid var(--bd); background: transparent; color: var(--txt2); border-radius: var(--radius); font-size: 14px; font-weight: 600; }
-.seg button.on { background: var(--pr); border-color: var(--pr); color: #fff; }
+.seg button.on { background: var(--pr); border-color: var(--pr); color: var(--on-pr); }
 .seg.six button { font-size: 13px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .fold { display: none; }

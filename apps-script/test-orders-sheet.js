@@ -73,3 +73,22 @@ const sh = sheets['Hoja1']; sh._cells['1,4']='updatedAt'; sh._cells['1,6']='admi
 post('createOrder', { ...order, orderId: 'PP-LEGACY-ABCD' })
 const h = []; for (let c=1;c<=40;c++){ if(sh._cells['1,'+c]) h.push(sh._cells['1,'+c]) }
 assert(h.filter(x=>x==='statusUpdatedAt').length===0 && h.includes('updatedAt'), 'respeta encabezados antiguos (no duplica columnas)')
+
+// ── Seguimiento público ──
+const T = 'PP-TRACK01-ABCD'
+post('createOrder', { ...order, orderId: T, size: 'L Negro ×3', quantity: 3, total: 158 })
+let tr = get2('track', { id: T.toLowerCase() })
+function get2(action, params){ return JSON.parse(run.doGet({ parameter: { action, ...params } }).t) }
+assert(tr.ok && tr.order.status === 'pending_validation', 'track: acepta minúsculas y devuelve el estado')
+const leaked = JSON.stringify(tr)
+assert(!/Zu|01234567|938783273|voucher|drive\.google|notes|deliveryAddress|Pinos/i.test(leaked) && !('customerName' in tr.order) && !('dni' in tr.order) && !('phone' in tr.order), 'track: NO expone datos personales ni notas ni voucher')
+assert(tr.order.deliveryDept === 'Arequipa', 'track: solo el departamento de entrega')
+assert(!get2('track', { id: 'PP-NOEXISTE-ZZZZ' }).ok, 'track: pedido inexistente')
+assert(!get2('track', { id: "x'; DROP" }).ok, 'track: formato inválido')
+post('updateStatus', { token: 'secreto123', orderId: T, status: 'in_production' })
+assert(get2('track', { id: T }).order.status === 'in_production', 'track: el cambio del admin se ve al instante (caché invalidada)')
+post('updateStatus', { token: 'secreto123', orderId: T, status: 'rejected', notes: 'Rechazado: Monto incorrecto\nnota interna: cliente conflictivo' })
+tr = get2('track', { id: T })
+assert(tr.order.reason === 'Monto incorrecto' && !JSON.stringify(tr).includes('conflictivo'), 'track: muestra el motivo de rechazo sin filtrar notas internas')
+for (let i = 0; i < 130; i++) get2('track', { id: 'PP-SCAN' + String(1000 + i) + '-AAAA' })
+assert(/Demasiadas/.test(get2('track', { id: 'PP-OTRO0001-BBBB' }).error), 'track: freno ante rastreo masivo')

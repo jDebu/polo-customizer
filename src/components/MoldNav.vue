@@ -66,9 +66,9 @@ function pickSlot(s: string) {
 }
 .pill.sm { flex: 0 0 auto; min-height: 34px; padding: 0 14px; font-size: 12.5px; }
 .pill:hover { color: var(--txt); border-color: var(--bd2); }
-.pill.on { background: var(--txt); border-color: var(--txt); color: #0d0d0d; }
+.pill.on { background: var(--txt); border-color: var(--txt); color: var(--bg); }
 .pill:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
-.dot { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; line-height: 18px; text-align: center; background: var(--pr); color: #fff; }
+.dot { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; line-height: 18px; text-align: center; background: var(--pr); color: var(--on-pr); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (min-width: 961px) { .pill { flex: 0 0 auto; } }
 @media (prefers-reduced-motion: reduce) { .pill { transition: none; } }

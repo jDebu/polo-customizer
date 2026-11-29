@@ -8,7 +8,8 @@ const router = createRouter({
     { path: '/design', component: () => import('./views/DesignView.vue') },
     { path: '/order', component: () => import('./views/OrderView.vue'), meta: { requiresDesign: true } },
     { path: '/payment', component: () => import('./views/PaymentView.vue'), meta: { requiresOrder: true } },
-    { path: '/confirm/:orderId', component: () => import('./views/ConfirmView.vue') },
+    { path: '/tracking/:orderId?', component: () => import('./views/TrackingView.vue') },
+    { path: '/confirm/:orderId', redirect: to => `/tracking/${to.params.orderId}` }, // enlaces antiguos
     { path: '/admin/login', component: () => import('./views/admin/AdminLoginView.vue') },
     {
       path: '/admin',

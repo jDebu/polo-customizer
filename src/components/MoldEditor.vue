@@ -297,25 +297,25 @@ function onDrop(e: DragEvent) {
 .mold-editor { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; background: var(--bg2); border: 1px solid var(--bd); border-radius: var(--radius-lg); overflow: hidden; }
 
 .me-tools { position: absolute; z-index: 3; top: 8px; right: 8px; display: flex; gap: 6px; }
-.tool { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 1px solid var(--bd2); background: rgba(13,13,13,.82); backdrop-filter: blur(6px); color: var(--txt2); border-radius: 10px; font-size: 12.5px; font-weight: 600; transition: all .18s; }
-.tool:hover { color: var(--txt); border-color: #666; }
+.tool { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 1px solid var(--bd2); background: var(--overlay); backdrop-filter: blur(6px); color: var(--txt2); border-radius: 10px; font-size: 12.5px; font-weight: 600; transition: all .18s; }
+.tool:hover { color: var(--txt); border-color: var(--hover-bd); }
 .tool.on { color: var(--ac); border-color: var(--ac-dark); }
 .tool:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
 @media (max-width: 960px) { .tool { width: 40px; padding: 0; justify-content: center; } .tl { display: none; } }
 
-.me-stage { position: relative; flex: 1; min-height: 0; background: #151515; }
+.me-stage { position: relative; flex: 1; min-height: 0; background: var(--stage); }
 .me-stage.dragging > svg { cursor: grabbing; }
 /* solo el lienzo: sin esto el selector alcanzaba también a los iconos hijos */
 .me-stage > svg { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
 .me-stage > svg:focus-visible { box-shadow: inset 0 0 0 2px var(--ac); }
-.sil { stroke: #777; stroke-width: .18; }
+.sil { stroke: var(--sil); stroke-width: .18; }
 
-.rec { fill: rgba(34,255,122,.07); stroke: none; }
+.rec { fill: color-mix(in srgb, var(--ac) 9%, transparent); stroke: none; }
 .limit { fill: none; stroke: var(--ac); stroke-width: .22; stroke-dasharray: .9 .6; }
 .safe { fill: none; stroke: var(--warn); stroke-width: .1; stroke-dasharray: .3 .5; opacity: .75; }
 .zlabel { fill: var(--ac); opacity: .85; font-weight: 600; font-family: var(--font); }
-.ruler path { stroke: #8a8a8a; stroke-width: .1; }
-.ruler text { fill: #9a9a9a; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.ruler path { stroke: var(--ruler); stroke-width: .1; }
+.ruler text { fill: var(--ruler); font-family: var(--font); font-variant-numeric: tabular-nums; }
 
 .img { cursor: grab; }
 .img .frame { fill: none; stroke: transparent; stroke-width: .2; }
@@ -325,7 +325,7 @@ function onDrop(e: DragEvent) {
 .handles .rot { fill: var(--pr); stroke: #fff; stroke-width: .15; cursor: grab; }
 .handles .h { fill: #fff; stroke: var(--pr); stroke-width: .18; cursor: nwse-resize; }
 
-.empty { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(380px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; background: rgba(13,13,13,.94); border: 1px solid var(--bd2); border-radius: var(--radius-lg); padding: 10px 12px 10px 14px; box-shadow: var(--shadow); }
+.empty { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(380px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; background: var(--overlay); border: 1px solid var(--bd2); border-radius: var(--radius-lg); padding: 10px 12px 10px 14px; box-shadow: var(--shadow); }
 .empty-txt { flex: 1; min-width: 0; }
 .empty-t { color: var(--txt); font-weight: 700; font-size: 14px; line-height: 1.3; }
 .empty-d { font-size: 12px; margin: 0; color: var(--txt2); line-height: 1.4; }

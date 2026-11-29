@@ -6,8 +6,9 @@
         <div class="spacer" />
         <nav class="header-nav">
           <router-link to="/design" class="nav-link">Crear polo</router-link>
-          <router-link to="/admin" class="nav-link admin-link" v-if="store.isAdmin">Admin</router-link>
-          <router-link v-else to="/admin/login" class="nav-link mu">Admin ↗</router-link>
+          <router-link to="/tracking" class="nav-link">Seguimiento</router-link>
+          <router-link v-if="store.isAdmin" to="/admin" class="nav-link admin-link">Admin</router-link>
+          <ThemeToggle class="theme" />
         </nav>
       </div>
     </header>
@@ -26,8 +27,8 @@
         <span class="step-num">3</span><span class="step-lbl">Pago</span>
       </router-link>
       <span class="step-sep">›</span>
-      <span class="step" :class="stepClass('/confirm')">
-        <span class="step-num">4</span><span class="step-lbl">Confirmación</span>
+      <span class="step" :class="stepClass('/tracking')">
+        <span class="step-num">4</span><span class="step-lbl">Seguimiento</span>
       </span>
     </div>
 
@@ -36,18 +37,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStore } from './store/index'
 import { useCatalog } from './store/catalog'
+import ThemeToggle from './components/ThemeToggle.vue'
+import { forceTheme } from './lib/theme'
 
 const store = useStore()
 const route = useRoute()
 
-const checkoutPaths = ['/design', '/order', '/payment', '/confirm']
-const showSteps = computed(() => checkoutPaths.some(p => route.path.startsWith(p)))
+// Los pasos se muestran en el checkout y en el seguimiento recién creado (?new=1), no al consultar un pedido
+const checkoutPaths = ['/design', '/order', '/payment', '/tracking']
+const showSteps = computed(() => checkoutPaths.some(p => route.path.startsWith(p)) && (!route.path.startsWith('/tracking') || route.query.new === '1'))
 const isDesign = computed(() => route.path.startsWith('/design'))
 const isAdminArea = computed(() => route.path.startsWith('/admin'))
+
+// El panel admin está diseñado en oscuro: no sigue la preferencia del cliente
+watch(isAdminArea, v => forceTheme(v ? 'dark' : null), { immediate: true })
 
 // Catálogo vigente (colores, tallas, precio, agotados) desde la hoja
 const catalog = useCatalog()
@@ -80,4 +87,13 @@ function stepClass(path: string) {
 }
 .nav-link:hover, .nav-link.router-link-active { color: var(--txt); }
 .nav-link.admin-link { color: var(--pr); }
+/* Cabecera compacta: caben logo, dos enlaces y el selector de tema en 360 px */
+.header-nav { display: flex; align-items: center; gap: 4px; }
+:deep(.nav-link) { white-space: nowrap; padding: 0 12px; min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 520px) {
+  .header-nav { gap: 0; }
+  :deep(.nav-link) { font-size: 14px; padding: 0 8px; }
+  :deep(.header-logo) { font-size: 18px; }
+  .theme { width: 40px; height: 40px; margin-left: 4px; }
+}
 </style>

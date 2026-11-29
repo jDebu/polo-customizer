@@ -143,6 +143,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import OrderSummary from '../components/OrderSummary.vue'
 import SubmitOverlay from '../components/SubmitOverlay.vue'
+import { rememberOrder } from '../lib/tracking'
 import Icon from '../components/Icon.vue'
 import { useStore } from '../store/index'
 
@@ -205,7 +206,8 @@ async function submit() {
   overlay.value = true
   try {
     const id = await store.submitOrder()
-    router.push(`/confirm/${id}`)
+    rememberOrder(id)
+    router.push({ path: `/tracking/${id}`, query: { new: '1' } })
   } catch {
     // el overlay muestra store.submitError con «Reintentar»
   }
@@ -245,7 +247,7 @@ onBeforeUnmount(() => mq.removeEventListener('change', onMq))
   cursor: pointer; display: flex; flex-direction: column;
   align-items: center; gap: 8px; transition: all 0.2s;
 }
-.method-btn.active { border-color: var(--pr); background: rgba(232,64,64,0.08); }
+.method-btn.active { border-color: var(--pr); background: color-mix(in srgb, var(--pr) 10%, transparent); }
 .method-icon { font-size: 32px; }
 .method-name { font-size: 14px; font-weight: 600; color: var(--txt); }
 
@@ -257,14 +259,14 @@ onBeforeUnmount(() => mq.removeEventListener('change', onMq))
 .phone-number { font-size: 1.3rem; letter-spacing: 0.05em; }
 .payment-steps { display: flex; flex-direction: column; gap: 8px; }
 .step-item { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--txt2); }
-.step-num-sm { width: 20px; height: 20px; border-radius: 50%; background: var(--pr); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step-num-sm { width: 20px; height: 20px; border-radius: 50%; background: var(--pr); color: var(--on-pr); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 /* Voucher */
 .voucher-zone {
   border: 2px dashed var(--bd); border-radius: var(--radius-lg);
   padding: 32px; text-align: center; cursor: pointer; transition: all 0.2s;
 }
-.voucher-zone:hover, .voucher-zone.dragging { border-color: var(--pr); background: rgba(232,64,64,0.05); }
+.voucher-zone:hover, .voucher-zone.dragging { border-color: var(--pr); background: color-mix(in srgb, var(--pr) 7%, transparent); }
 .voucher-zone.has-file { cursor: default; }
 .upload-icon { font-size: 36px; display: block; margin-bottom: 8px; }
 .voucher-preview { max-width: 200px; max-height: 200px; object-fit: contain; border-radius: 8px; margin: 0 auto; }

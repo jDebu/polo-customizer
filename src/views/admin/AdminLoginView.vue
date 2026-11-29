@@ -58,7 +58,7 @@ async function submit() {
 .lg { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(900px 500px at 50% -10%, rgba(232,64,64,.12), transparent), var(--bg); }
 .box { width: 100%; max-width: 400px; background: var(--bg2); border: 1px solid var(--bd); border-radius: 20px; padding: 32px 26px 24px; display: flex; flex-direction: column; }
 .logo { font-size: 22px; font-weight: 800; letter-spacing: -.03em; margin-bottom: 18px; }
-.logo span { color: var(--pr); }
+.logo span { color: var(--brand); }
 h1 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
 .d { color: var(--txt2); font-size: 14px; margin: 4px 0 20px; }
 label { font-size: 13px; color: var(--txt2); margin-bottom: 6px; }

@@ -55,6 +55,17 @@
       </div>
     </section>
 
+    <!-- Seguimiento de pedido -->
+    <section class="track-section" id="seguimiento" aria-labelledby="trk-h">
+      <div class="container track-inner">
+        <div>
+          <h2 id="trk-h">¿Ya hiciste tu pedido?</h2>
+          <p>Mira en qué paso va: validación del pago, producción y envío. Solo necesitas tu número de pedido.</p>
+        </div>
+        <OrderLookup />
+      </div>
+    </section>
+
     <!-- Features bar -->
     <section class="features-bar">
       <div class="container features-grid">
@@ -172,10 +183,16 @@
       </div>
     </section>
 
+    <footer class="lf">
+      <span>© PoloPrint · Estampado a pedido</span>
+      <router-link to="/tracking">Seguimiento de pedido</router-link>
+      <router-link to="/admin/login" class="adm">Acceso administrador</router-link>
+    </footer>
   </div>
 </template>
 
 <script setup lang="ts">
+import OrderLookup from '../components/OrderLookup.vue'
 import { useRouter } from 'vue-router'
 import { useStore } from '../store/index'
 
@@ -206,7 +223,7 @@ function onThumbError(e: Event) {
 }
 .hero-glow-r {
   position: absolute; width: 600px; height: 600px;
-  background: radial-gradient(circle, rgba(232,64,64,0.18) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(47,95,232,0.20) 0%, transparent 70%);
   top: -100px; right: -100px; border-radius: 50%;
 }
 .hero-glow-g {
@@ -219,7 +236,7 @@ function onThumbError(e: Event) {
   position: relative; z-index: 1;
 }
 .hero-eyebrow {
-  font-size: 13px; font-weight: 600; color: var(--pr);
+  font-size: 13px; font-weight: 600; color: var(--pr-text);
   letter-spacing: 0.08em; text-transform: uppercase;
   margin-bottom: 16px;
 }
@@ -236,12 +253,12 @@ function onThumbError(e: Event) {
 .hero-preview { display: flex; justify-content: center; }
 .polo-preview-box {
   position: relative; width: 300px;
-  filter: drop-shadow(0 20px 60px rgba(232,64,64,0.3));
+  filter: drop-shadow(0 20px 60px rgba(47,95,232,0.28));
 }
 .polo-svg { width: 100%; height: auto; }
 .preview-pulse {
   position: absolute; inset: -20px;
-  border-radius: 50%; border: 2px solid rgba(232,64,64,0.2);
+  border-radius: 50%; border: 2px solid color-mix(in srgb, var(--pr) 22%, transparent);
   animation: pulse 2.5s ease-in-out infinite;
 }
 @keyframes pulse {
@@ -280,12 +297,12 @@ function onThumbError(e: Event) {
 .design-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .design-overlay {
   position: absolute; inset: 0;
-  background: rgba(232,64,64,0.85);
+  background: color-mix(in srgb, var(--pr) 90%, transparent);
   display: flex; align-items: center; justify-content: center;
   opacity: 0; transition: opacity 0.2s;
 }
 .design-card:hover .design-overlay { opacity: 1; }
-.design-overlay span { color: #fff; font-weight: 600; font-size: 14px; }
+.design-overlay span { color: var(--on-pr); font-weight: 600; font-size: 14px; }
 .design-info { padding: 12px 14px; }
 .design-name { font-size: 13px; font-weight: 500; display: block; margin-bottom: 6px; }
 .design-tags { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -318,7 +335,7 @@ function onThumbError(e: Event) {
 /* ── CTA section ─────────────────────────────────────────── */
 .cta-section {
   padding: 100px 0;
-  background: linear-gradient(180deg, transparent, rgba(232,64,64,0.05));
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--pr) 6%, transparent));
 }
 
 /* ── Responsive ──────────────────────────────────────────── */
@@ -333,4 +350,15 @@ function onThumbError(e: Event) {
   .features-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
   .hero-cta { flex-direction: column; }
 }
+
+.track-section { background: var(--bg2); border-block: 1px solid var(--bd); padding: 32px 0; }
+.track-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
+.track-section h2 { font-size: 24px; margin-bottom: 6px; }
+.track-section p { max-width: 46ch; }
+@media (max-width: 800px) { .track-inner { grid-template-columns: 1fr; gap: 16px; } }
+
+.lf { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: center; padding: 28px 16px calc(28px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--bd); font-size: 13px; color: var(--txt2); }
+.lf a { color: var(--txt2); min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+.lf a:hover { color: var(--txt); }
+.lf .adm { color: var(--txt3); }
 </style>

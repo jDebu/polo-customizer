@@ -4,6 +4,7 @@
       <router-link to="/" class="dv-back" aria-label="Volver al inicio"><Icon name="arrow-left" :size="20" /><span class="dv-back-t">Inicio</span></router-link>
       <h1 class="dv-title">Personaliza tu polo</h1>
       <p class="dv-step"><b>Paso 1</b> de 4 · Diseño</p>
+      <ThemeToggle class="dv-theme" />
     </header>
 
     <div class="dv-body">
@@ -50,6 +51,7 @@ import MoldEditor from '../components/MoldEditor.vue'
 import MoldNav from '../components/MoldNav.vue'
 import DesignControls from '../components/DesignControls.vue'
 import Icon from '../components/Icon.vue'
+import ThemeToggle from '../components/ThemeToggle.vue'
 import { useStore } from '../store/index'
 import { POLO_COLORS } from '../data/catalog'
 
@@ -152,10 +154,10 @@ async function tryProceed() {
   .a-ctl > :deep(.ctl) { flex: 1; }
   .a-switch {
     grid-area: stage; z-index: 4; display: flex; align-self: start; justify-self: start; margin: 8px;
-    background: rgba(13,13,13,.88); border: 1px solid var(--bd2); border-radius: 999px; padding: 3px; backdrop-filter: blur(6px);
+    background: var(--overlay); border: 1px solid var(--bd2); border-radius: 999px; padding: 3px; backdrop-filter: blur(6px);
   }
   .a-switch button { min-height: 36px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: var(--txt2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-  .a-switch button.on { background: var(--txt); color: #0d0d0d; }
+  .a-switch button.on { background: var(--txt); color: var(--bg); }
   .a-switch button:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
   .mv-2d .a-3d, .mv-3d .a-edit { display: none; }
   .dv-foot { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
@@ -163,5 +165,6 @@ async function tryProceed() {
   .cta { padding: 0 24px; min-width: 150px; }
 }
 @media (max-height: 700px) and (max-width: 960px) { .a-ctl { max-height: 34dvh; } }
+@media (min-width: 961px) { .dv-theme { display: none; } } /* en escritorio ya está en la cabecera */
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s; } }
 </style>

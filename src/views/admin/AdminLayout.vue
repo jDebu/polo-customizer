@@ -75,7 +75,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVis);
 .adm { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; background: var(--bg); }
 .rail { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 20px 14px; border-right: 1px solid var(--bd); background: var(--bg2); }
 .logo { font-size: 20px; font-weight: 800; letter-spacing: -.03em; color: var(--txt); padding: 4px 10px 18px; display: flex; align-items: baseline; gap: 8px; }
-.logo .lw span { color: var(--pr); }
+.logo .lw span { color: var(--brand); }
 .logo small { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--txt3); }
 .rail-nav { display: flex; flex-direction: column; gap: 4px; }
 .ni { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--txt2); font-size: 15px; font-weight: 600; border: none; background: transparent; width: 100%; text-align: left; transition: background .15s, color .15s; }
