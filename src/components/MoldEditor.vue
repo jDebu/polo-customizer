@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useStore } from '../store/index'
 import {
-  MOLD_BY_ID, SIZE_TABLE, SAFE_MARGIN, bodyOutline, effectiveDpi, neckPath, qualityOf, sleeveOutline,
+  MOLD_BY_ID, SIZE_TABLE, SLEEVE_REACH, SAFE_MARGIN, bodyOutline, effectiveDpi, neckPath, qualityOf, sleeveOutline,
 } from '../data/molds'
 import Icon from './Icon.vue'
 
@@ -39,7 +39,7 @@ const view = computed(() => {
     return { x: lim.value.x - m, y: lim.value.y - m - 1.5 - top, w: lim.value.w + 2 * m, h: lim.value.h + 2 * m + 1.5 + top }
   }
   if (isBody.value) {
-    const half = Math.max(t.chest / 2, t.shoulder / 2 + 9 * k) + 4
+    const half = Math.max(t.chest / 2, t.shoulder / 2 + SLEEVE_REACH * k) + 4
     return { x: -half, y: -7, w: 2 * half, h: t.length + 11 }
   }
   return { x: -(9 * k + 6), y: -5, w: 2 * (9 * k + 6), h: 24 * k + 10 }

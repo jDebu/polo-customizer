@@ -184,18 +184,30 @@ export function layoutCells(rows: number[], area: { x: number; y: number; w: num
 }
 
 /* ── Siluetas SVG (cm físicos, origen = línea del hombro) ── */
+/** Cuánto sobresale la manga, en cm (talla M), medido desde la punta del hombro. Súbelo para mangas más largas. */
+export const SLEEVE_REACH = 15
+/** Ancho de la boca de la manga, en cm (talla M). */
+const SLEEVE_CUFF = 14
+/** Caída de la manga respecto a la horizontal, en grados. */
+const SLEEVE_ANGLE = 30
+
 export function bodyOutline(size: SizeId, view: 'front' | 'back') {
   const t = SIZE_TABLE[size], f = sizeFactor(size)
   const c = t.chest / 2, sh = t.shoulder / 2, L = t.length
   const nw = 10 * f, drop = (view === 'front' ? 11.5 : 3) * f
   const k = 0.55
+  // Manga: punta del hombro → extremo exterior → boca de la manga → sobaco
+  const a = (SLEEVE_ANGLE * Math.PI) / 180
+  const tipY = 2.6 * f
+  const ox = sh + SLEEVE_REACH * f, oy = tipY + SLEEVE_REACH * f * Math.tan(a)
+  const ix = ox - SLEEVE_CUFF * f * Math.sin(a), iy = oy + SLEEVE_CUFF * f * Math.cos(a)
   return [
     `M ${-nw} 0`,
     `C ${-nw} ${drop * 0.72} ${-nw * k} ${drop} 0 ${drop}`,
     `C ${nw * k} ${drop} ${nw} ${drop * 0.72} ${nw} 0`,
-    `L ${sh} ${2.6 * f}`, `L ${sh + 9 * f} ${9 * f}`, `L ${c} ${21 * f}`,
+    `L ${sh} ${tipY}`, `L ${ox} ${oy}`, `L ${ix} ${iy}`, `L ${c} ${21 * f}`,
     `L ${c} ${L - 2}`, `Q ${c} ${L} ${c - 2} ${L}`, `L ${-c + 2} ${L}`, `Q ${-c} ${L} ${-c} ${L - 2}`,
-    `L ${-c} ${21 * f}`, `L ${-sh - 9 * f} ${9 * f}`, `L ${-sh} ${2.6 * f}`, 'Z',
+    `L ${-c} ${21 * f}`, `L ${-ix} ${iy}`, `L ${-ox} ${oy}`, `L ${-sh} ${tipY}`, 'Z',
   ].join(' ')
 }
 
