@@ -62,3 +62,43 @@ export async function uploadToDrive(p: { orderId: string; period: string; name: 
   }
   return { ok: false, error: 'No se pudo subir' }
 }
+
+/* ── Portada (carrusel + diseños populares): carpeta «Portada» junto a «Pedidos» ── */
+
+/** Público: la tienda lee el contenido vigente. null si no hay Drive o aún no se publicó nada. */
+export async function fetchLandingRemote(): Promise<unknown | null> {
+  if (!DRIVE_URL) return null
+  try {
+    const res = await fetch(`${DRIVE_URL}?action=landing`, { cache: 'no-store' })
+    const d = await res.json()
+    return d?.ok && d.landing ? d.landing : null
+  } catch { return null }
+}
+
+/** Escrituras de admin: requieren el PIN y SÍ leen la respuesta (si no se puede leer, se considera fallo). */
+async function adminCall<T>(body: Record<string, unknown>): Promise<T> {
+  if (!DRIVE_URL) throw new Error('Falta VITE_DRIVE_URL: no hay Drive configurado')
+  let res: Response
+  try {
+    res = await fetch(DRIVE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+  } catch {
+    throw new Error('No se pudo conectar con Drive. ¿Publicaste la nueva versión del script para «Cualquier persona»?')
+  }
+  let d: { ok?: boolean; error?: string } & Record<string, unknown>
+  try { d = await res.json() } catch { throw new Error('Respuesta no válida del script de Drive') }
+  if (!d.ok) throw new Error(String(d.error ?? 'Error del servidor'))
+  return d as T
+}
+
+/** Sube una imagen a Portada/ y devuelve el enlace público para usar en <img>. */
+export async function uploadLandingImage(adminToken: string, name: string, dataUrl: string): Promise<string> {
+  const parsed = parseDataUrl(dataUrl)
+  if (!parsed || !ALLOWED.includes(parsed.mime)) throw new Error('Imagen no válida (PNG, JPG o WebP)')
+  if (parsed.bytes > DRIVE_MAX_BYTES) throw new Error('La imagen supera 5 MB')
+  const r = await adminCall<{ file: { img: string } }>({ action: 'uploadLanding', token: adminToken, name, data: parsed.data })
+  return r.file.img
+}
+
+export async function saveLandingRemote(adminToken: string, landing: unknown): Promise<void> {
+  await adminCall({ action: 'saveLanding', token: adminToken, landing })
+}

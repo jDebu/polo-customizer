@@ -1,22 +1,34 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useLanding, defaultLanding, type LandingData, type HeroSlide } from '../../store/landing'
 import { useAdmin } from '../../store/admin'
+import { useStore } from '../../store/index'
+import { driveEnabled } from '../../lib/drive'
 import type { PopularDesign } from '../../store/types'
 import Icon from '../../components/Icon.vue'
 
 const landing = useLanding()
 const admin = useAdmin()
+const store = useStore()
 
 const clone = (d: LandingData): LandingData => JSON.parse(JSON.stringify(d))
 const draft = ref<LandingData>(clone(landing.data))
 const saving = ref(false)
+const progress = ref('')
 const formError = ref('')
+
+onMounted(async () => {
+  if (landing.loaded) return
+  const before = JSON.stringify({ s: draft.value.slides, d: draft.value.designs })
+  await landing.load()
+  // Si no se tocó nada mientras cargaba, se parte de lo vigente en Drive
+  if (JSON.stringify({ s: draft.value.slides, d: draft.value.designs }) === before) draft.value = clone(landing.data)
+})
 
 const strip = (d: LandingData) => JSON.stringify({ s: d.slides, d: d.designs })
 const dirty = computed(() => strip(draft.value) !== strip(landing.data))
 
-/* Imagen → dataURL comprimida (localStorage aguanta ~5 MB en total) */
+/* Imagen → JPEG comprimido (máx. 1200 px); se sube a Drive al guardar */
 function pickImage(cb: (dataUrl: string) => void) {
   const inp = document.createElement('input')
   inp.type = 'file'
@@ -94,15 +106,24 @@ const canSave = computed(() => dirty.value && valid.value && !saving.value)
 async function save() {
   if (!canSave.value) return
   saving.value = true
+  formError.value = ''
   try {
-    if (!landing.commit(clone(draft.value))) {
+    if (driveEnabled) {
+      await landing.publish(clone(draft.value), store.adminToken, (d, t) => { progress.value = `Subiendo ${d}/${t}…` })
+      admin.toast('Portada publicada en Drive. Todos la ven.')
+    } else if (landing.commit(clone(draft.value))) {
+      admin.toast('Guardado solo en este navegador (falta VITE_DRIVE_URL).', 'err')
+    } else {
       admin.toast('No cabe en el navegador: usa imágenes más ligeras o menos diseños.', 'err')
       return
     }
     draft.value = clone(landing.data)
-    admin.toast('Portada actualizada. La tienda ya la muestra.')
+  } catch (e) {
+    formError.value = e instanceof Error ? e.message : 'No se pudo publicar'
+    admin.toast('No se publicó: ' + formError.value, 'err')
   } finally {
     saving.value = false
+    progress.value = ''
   }
 }
 const discard = () => { draft.value = clone(landing.data); formError.value = '' }
@@ -120,8 +141,9 @@ function resetDefaults() {
     </header>
 
     <div class="warn card" role="note">
-      <Icon name="alert" :size="18" /> Los cambios se guardan en este navegador. Para que se vean en otros
-      dispositivos, agrégalos también al repositorio (imágenes en <code>public/</code>).
+      <Icon name="alert" :size="18" />
+      <span v-if="driveEnabled">Al guardar, las imágenes y textos se publican en Drive (carpeta <code>Portada</code>) y los ve todo el mundo.</span>
+      <span v-else>Drive no está configurado (<code>VITE_DRIVE_URL</code>): los cambios solo se guardan en este navegador.</span>
     </div>
 
     <!-- Carrusel -->
@@ -187,7 +209,7 @@ function resetDefaults() {
         <button class="btn btn-ghost" :disabled="saving" @click="discard">Descartar</button>
         <button class="btn btn-primary" :disabled="!canSave" @click="save">
           <span v-if="saving" class="spin" aria-hidden="true" /><Icon v-else name="save" :size="16" />
-          {{ saving ? 'Guardando…' : 'Guardar cambios' }}
+          {{ saving ? (progress || 'Guardando…') : driveEnabled ? 'Publicar cambios' : 'Guardar cambios' }}
         </button>
       </div>
     </div>

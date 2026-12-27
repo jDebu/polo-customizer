@@ -41,6 +41,7 @@ import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStore } from './store/index'
 import { useCatalog } from './store/catalog'
+import { useLanding } from './store/landing'
 import ThemeToggle from './components/ThemeToggle.vue'
 import { forceTheme } from './lib/theme'
 
@@ -58,7 +59,9 @@ watch(isAdminArea, v => forceTheme(v ? 'dark' : null), { immediate: true })
 
 // Catálogo vigente (colores, tallas, precio, agotados) desde la hoja
 const catalog = useCatalog()
+const landing = useLanding()
 onMounted(async () => {
+  void landing.load() // portada (carrusel y diseños) desde Drive
   await catalog.load()
   store.setPrice(catalog.price)
   if (!catalog.colorActive(store.design.poloColor) && catalog.colors[0]) store.setPoloColor(catalog.colors[0].value)
