@@ -22,6 +22,9 @@ export interface LandingData {
   updatedAt?: string
 }
 
+const BASE = import.meta.env.BASE_URL
+const asset = (u: string) => (u.startsWith('/') && !u.startsWith('//') && !u.startsWith(BASE) ? BASE + u.slice(1) : u)
+
 export function defaultLanding(): LandingData {
   return {
     slides: [
@@ -30,7 +33,7 @@ export function defaultLanding(): LandingData {
       { key: 'rockero', src: imgRockero, caption: 'Tu banda, tu piel', sub: 'el logo de tu banda favorita' },
       { key: 'abuelos', src: imgAbuelos, caption: 'Abrazos que no se olvidan', sub: 'los abuelos en el polo de su nieto' },
     ],
-    designs: POPULAR_DESIGNS.map(d => ({ ...d, tags: [...d.tags] })),
+    designs: POPULAR_DESIGNS.map(d => ({ ...d, thumbnailUrl: asset(d.thumbnailUrl), designUrl: asset(d.designUrl), tags: [...d.tags] })),
   }
 }
 
@@ -58,8 +61,8 @@ export function sanitize(raw: Partial<LandingData> | null | undefined): LandingD
         .map((x, i): PopularDesign => ({
           id: str(x.id, 40) || `diseno-${i + 1}`,
           name: str(x.name, 60) || 'Diseño',
-          thumbnailUrl: str(x.thumbnailUrl) || String(x.designUrl),
-          designUrl: String(x.designUrl),
+          thumbnailUrl: asset(String(!x.thumbnailUrl || x.thumbnailUrl.startsWith('data:') ? x.designUrl : x.thumbnailUrl)),
+          designUrl: asset(String(x.designUrl)),
           tags: Array.isArray(x.tags) ? x.tags.map(t => str(t, 20)).filter(Boolean).slice(0, 4) : [],
           poloColor: x.poloColor === 'dark' ? 'dark' : 'light',
         }))

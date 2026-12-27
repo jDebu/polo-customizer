@@ -182,7 +182,7 @@
             <div class="ttplayer" @click="ttPlaying = !ttPlaying">
               <video
                 ref="ttVideo"
-                src="/viral_tiktok/cristian-maiden.mp4"
+                :src="ttSrc"
                 muted loop playsinline preload="metadata"
                 @click.stop="ttPlaying = !ttPlaying"
               />
@@ -299,6 +299,7 @@ onUnmounted(() => { pauseSlides(); ttVideo.value?.pause() })
 
 // ── TikTok video card (video local) ────────────────────
 const ttVideo = ref<HTMLVideoElement>()
+const ttSrc = `${import.meta.env.BASE_URL}viral_tiktok/cristian-maiden.mp4`
 const _ttPlaying = ref(false)
 const ttPlaying = computed({
   get: () => _ttPlaying.value,
