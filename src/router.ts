@@ -19,6 +19,7 @@ const router = createRouter({
         { path: '', component: () => import('./views/admin/AdminDashView.vue') },
         { path: 'orders', component: () => import('./views/admin/AdminOrdersView.vue') },
         { path: 'catalog', component: () => import('./views/admin/AdminCatalogView.vue') },
+        { path: 'landing', component: () => import('./views/admin/AdminLandingView.vue') },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

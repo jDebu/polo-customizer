@@ -95,6 +95,8 @@ export interface PopularDesign {
   thumbnailUrl: string
   designUrl: string
   tags: string[]
+  /** Color de tela del polo en el mockup de la tarjeta (por defecto claro). */
+  poloColor?: 'light' | 'dark'
 }
 
 export type InteractionMode = 'transform' | 'rotate'

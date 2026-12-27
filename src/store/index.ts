@@ -10,7 +10,8 @@ import { createOrder } from '../lib/sheets'
 import { adminAuth, backendConfigured } from '../lib/adminApi'
 import { useCatalog } from './catalog'
 import { notifyNewOrder } from '../lib/telegram'
-import { POPULAR_DESIGNS, POLO_COLORS, DELIVERY_RATES } from '../data/catalog'
+import { POLO_COLORS, DELIVERY_RATES } from '../data/catalog'
+import { useLanding } from './landing'
 import {
   MOLD_BY_ID, LAYOUTS, SAFE_MARGIN, SIZE_IDS, containBox, fitInside, layoutCells, sizeFactor,
   type SizeId,
@@ -107,7 +108,8 @@ export const useStore = defineStore('polo', () => {
   const totalPieces = computed(() => lines.value.reduce((n, l) => n + l.quantity, 0))
   const subtotal = computed(() => orderItem.value.pricePerUnit * totalPieces.value)
   const total = computed(() => subtotal.value + delivery.value.rate)
-  const popularDesigns = computed<PopularDesign[]>(() => POPULAR_DESIGNS)
+  const landing = useLanding()
+  const popularDesigns = computed<PopularDesign[]>(() => landing.designs)
   const deliveryRates = computed(() => DELIVERY_RATES)
 
   // Talla y factor de escala (talla M = 1.0)
@@ -278,9 +280,15 @@ export const useStore = defineStore('polo', () => {
     const { w, h } = await measure(src)
     design.value.placedImages = design.value.placedImages.filter(i => !i.id.startsWith('pop-'))
     const id = `pop-${did}`
+    // Igual que en la tarjeta del landing: ocupa toda la zona segura del molde (34×46 centrado).
+    const lim = MOLD_BY_ID.front.limit
+    const [iw, ih] = containBox(h / w, lim.w - 2 * SAFE_MARGIN, lim.h - 2 * SAFE_MARGIN)
     design.value.placedImages.unshift({
       id, src, file: null, panel: 'front', natW: w, natH: h,
-      state: initialState('front', h / w, 0),
+      state: fitInside(
+        { x: (lim.w - iw) / 2, y: (lim.h - ih) / 2, width: iw, height: ih, rotation: 0, flipH: false },
+        lim,
+      ),
     })
     design.value.popularDesignId = did
     design.value.activeImageId = id

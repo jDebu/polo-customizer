@@ -66,7 +66,7 @@ const showEst = computed(() => !!props.order && ['confirmed', 'in_production', '
               <button v-if="order.dni" class="cp" aria-label="Copiar DNI" @click="copy(order.dni, 'DNI')"><Icon name="copy" :size="15" /></button></p>
             <div v-if="order.phone" class="contact">
               <a class="btn btn-ghost btn-sm" :href="telLink(order.phone)"><Icon name="phone" :size="16" /> Llamar</a>
-              <a class="btn btn-ghost btn-sm" :href="waLink(order.phone, `Hola ${order.name.split(' ')[0]}, te escribimos de PoloPrint por tu pedido ${order.id.slice(-4)}.`)" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="btn btn-ghost btn-sm" :href="waLink(order.phone, `Hola ${order.name.split(' ')[0]}, te escribimos de BubuShopia por tu pedido ${order.id.slice(-4)}.`)" target="_blank" rel="noopener">WhatsApp</a>
             </div>
           </section>
 

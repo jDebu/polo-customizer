@@ -137,7 +137,7 @@ async function copy(text: string) {
   try { await navigator.clipboard.writeText(text); copied.value = true; setTimeout(() => (copied.value = false), 2000) } catch { /* sin permiso */ }
 }
 async function share() {
-  if (navigator.share) { try { await navigator.share({ title: 'Mi pedido PoloPrint', url: link.value }); return } catch { /* cancelado */ } }
+  if (navigator.share) { try { await navigator.share({ title: 'Mi pedido BubuShopia', url: link.value }); return } catch { /* cancelado */ } }
   await copy(link.value)
 }
 const telegram = computed(() => `https://t.me/poloprintpe?text=${encodeURIComponent(`Hola, consulto por mi pedido ${id.value}`)}`)

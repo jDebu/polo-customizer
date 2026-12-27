@@ -16,6 +16,7 @@ const NAV = [
   { to: '/admin', label: 'Resumen', icon: 'dash', exact: true },
   { to: '/admin/orders', label: 'Pedidos', icon: 'orders' },
   { to: '/admin/catalog', label: 'Catálogo', icon: 'shirt' },
+  { to: '/admin/landing', label: 'Portada', icon: 'photo' },
 ] as const
 const active = (n: (typeof NAV)[number]) => ('exact' in n ? route.path === n.to : route.path.startsWith(n.to))
 const title = computed(() => NAV.find(active)?.label ?? 'Admin')
@@ -36,7 +37,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVis);
 <template>
   <div class="adm">
     <aside class="rail" aria-label="Administración">
-      <router-link to="/admin" class="logo"><span class="lw">Polo<span>Print</span></span><small>Admin</small></router-link>
+      <router-link to="/admin" class="logo"><span class="lw">Bubu<span>Shopia</span></span><small>Admin</small></router-link>
       <nav class="rail-nav">
         <router-link v-for="n in NAV" :key="n.to" :to="n.to" class="ni" :class="{ on: active(n) }" :aria-current="active(n) ? 'page' : undefined">
           <Icon :name="n.icon" :size="20" /><span>{{ n.label }}</span>
@@ -102,7 +103,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVis);
   .ib:active { background: var(--bg3); }
   .ib.spin :deep(svg) { animation: spin .8s linear infinite; }
   .content { padding: 14px 12px calc(88px + env(safe-area-inset-bottom, 0px)); }
-  .tabbar { position: fixed; z-index: 70; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(20,20,20,.97); backdrop-filter: blur(12px); border-top: 1px solid var(--bd); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .tabbar { position: fixed; z-index: 70; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(20,20,20,.97); backdrop-filter: blur(12px); border-top: 1px solid var(--bd); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .tb { min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--txt2); font-size: 12px; font-weight: 600; }
   .tb.on { color: var(--txt); }
   .tb.on .ico :deep(svg) { color: var(--pr); }

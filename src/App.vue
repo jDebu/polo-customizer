@@ -2,7 +2,7 @@
   <div id="polo-app" :class="{ 'is-design': isDesign }">
     <header v-if="!isAdminArea" class="app-header">
       <div class="container row">
-        <router-link to="/" class="header-logo">Polo<span>Print</span></router-link>
+        <router-link to="/" class="header-logo">Bubu<span>Shopia</span></router-link>
         <div class="spacer" />
         <nav class="header-nav">
           <router-link to="/design" class="nav-link">Crear polo</router-link>

@@ -28,28 +28,51 @@
           </div>
         </div>
         <div class="hero-preview">
-          <div class="polo-preview-box">
-            <svg viewBox="0 0 200 240" class="polo-svg" fill="none">
-              <!-- T-shirt silhouette -->
-              <path d="
-                M80,17 Q100,10 120,17 L130,20 Q155,22 182,25
-                Q198,33 196,55 Q194,70 180,76
-                Q165,82 156,78 L152,72
-                L150,210 Q150,218 143,220 L57,220 Q50,218 50,210
-                L48,72 L44,78 Q35,82 20,76
-                Q6,70 4,55 Q2,33 18,25
-                Q45,22 70,20 Z
-              " fill="#e84040" stroke="#c02020" stroke-width="1"/>
-              <!-- Collar -->
-              <path d="M80,17 Q100,10 120,17 Q113,30 100,32 Q87,30 80,17 Z" fill="#b01818"/>
-              <!-- Center seam -->
-              <line x1="100" y1="32" x2="100" y2="55" stroke="#c02020" stroke-width="1.5" stroke-dasharray="3,2"/>
-              <!-- Design area (Cristian Maiden inspired) -->
-              <rect x="62" y="55" width="76" height="80" rx="2" fill="rgba(0,0,0,0.3)"/>
-              <text x="100" y="98" text-anchor="middle" fill="white" font-size="8" font-weight="bold">YOUR DESIGN</text>
-              <text x="100" y="110" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="6">aquí va tu imagen</text>
-            </svg>
-            <div class="preview-pulse" />
+          <div class="hcarousel" @mouseenter="pauseSlides()" @mouseleave="resumeSlides()">
+            <div
+              v-for="(s, i) in slides" :key="s.key"
+              class="hslide" :class="{ active: i === curI }"
+            >
+              <img :src="s.src" :alt="s.caption" />
+              <div class="hslide-cap">
+                <b>{{ s.caption }}</b>
+                <span>{{ s.sub }}</span>
+              </div>
+            </div>
+
+            <!-- Mini polo: la foto del slide impresa en el pecho -->
+            <div class="polo-card" aria-hidden="true">
+              <svg viewBox="-40 -4 80 80">
+                <defs>
+                  <clipPath id="pc-clip"><rect x="-18" y="14" width="36" height="48" rx="1" /></clipPath>
+                </defs>
+                <!-- Silueta real del molde (mangas + torso) -->
+                <path :d="poloPath" fill="#eceef2" stroke="#bfc4cf" stroke-width="1"/>
+                <!-- Foto estampada en la zona máx. 36×48 cm (top: 14 cm) -->
+                <image
+                  v-if="slides.length"
+                  :href="slides[curI].src" :xlink:href="slides[curI].src"
+                  x="-18" y="14" width="36" height="48"
+                  clip-path="url(#pc-clip)" preserveAspectRatio="xMidYMid slice"
+                />
+                <!-- Cuello rib -->
+                <path :d="collarPath" fill="#d4d8e2" stroke="#bfc4cf" stroke-width="0.6"/>
+                <!-- Placket + botones -->
+                <line x1="0" y1="11.5" x2="0" y2="20" stroke="#bfc4cf" stroke-width="0.8"/>
+                <circle cx="0" cy="14" r="0.7" fill="#bfc4cf"/>
+                <circle cx="0" cy="17.5" r="0.7" fill="#bfc4cf"/>
+              </svg>
+              <div class="pc-tag"><i>✺</i> tu foto → tu polo</div>
+            </div>
+
+            <div class="hdots">
+              <button
+                v-for="(s, i) in slides" :key="'d' + i"
+                :class="{ on: i === curI }"
+                :aria-label="'Ver foto ' + (i + 1)"
+                @click="go(i)"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -115,7 +138,23 @@
             @click="pickDesign(d.id, d.designUrl, d.thumbnailUrl)"
           >
             <div class="design-thumb">
-              <img :src="d.thumbnailUrl" :alt="d.name" @error="onThumbError" />
+              <svg viewBox="-40 -4 80 80" class="design-polo" role="img" :aria-label="'Polo ' + d.name">
+                <defs>
+                  <clipPath :id="'dc-' + d.id">
+                    <rect x="-18" y="14" width="36" height="48" rx="1" />
+                  </clipPath>
+                </defs>
+                <path :d="poloPath" :fill="d.poloColor === 'dark' ? '#272b35' : '#eceef2'" :stroke="d.poloColor === 'dark' ? '#14161c' : '#bfc4cf'" stroke-width="1"/>
+                <image
+                  :href="d.designUrl"
+                  x="-18" y="14" width="36" height="48"
+                  :clip-path="'url(#dc-' + d.id + ')'" preserveAspectRatio="xMidYMid slice"
+                />
+                <path :d="collarPath" :fill="d.poloColor === 'dark' ? '#191c24' : '#d4d8e2'" :stroke="d.poloColor === 'dark' ? '#14161c' : '#bfc4cf'" stroke-width="0.6"/>
+                <line x1="0" y1="11.5" x2="0" y2="20" :stroke="d.poloColor === 'dark' ? '#14161c' : '#bfc4cf'" stroke-width="0.8"/>
+                <circle cx="0" cy="14" r="0.7" :fill="d.poloColor === 'dark' ? '#14161c' : '#bfc4cf'"/>
+                <circle cx="0" cy="17.5" r="0.7" :fill="d.poloColor === 'dark' ? '#14161c' : '#bfc4cf'"/>
+              </svg>
               <div class="design-overlay">
                 <span>Usar este diseño →</span>
               </div>
@@ -140,15 +179,43 @@
         </div>
         <div class="tiktok-grid">
           <div class="tiktok-embed card">
-            <div class="tiktok-placeholder">
-              <span class="tiktok-icon">▶</span>
-              <p class="bold">@chevichenk</p>
-              <p class="mu">Polo Cristian Maiden viral</p>
-              <a
-                href="https://www.tiktok.com/@chevichenk/video/7698177491541839120"
-                target="_blank" rel="noopener"
-                class="btn btn-ghost btn-sm mt-16"
-              >Ver en TikTok ↗</a>
+            <div class="ttplayer" @click="ttPlaying = !ttPlaying">
+              <video
+                ref="ttVideo"
+                src="/viral_tiktok/cristian-maiden.mp4"
+                muted loop playsinline preload="metadata"
+                @click.stop="ttPlaying = !ttPlaying"
+              />
+              <div v-if="!ttPlaying" class="tt-play">
+                <span>▶</span>
+              </div>
+
+              <!-- Stats rail estilo TikTok -->
+              <div class="tt-stats" @click.stop>
+                <div class="tt-stat">
+                  <span class="tt-stat-ic">❤️</span>
+                  <b>{{ ttStats.likes }}</b>
+                </div>
+                <div class="tt-stat">
+                  <span class="tt-stat-ic">💬</span>
+                  <b>{{ ttStats.comments }}</b>
+                </div>
+                <div class="tt-stat">
+                  <span class="tt-stat-ic">↗️</span>
+                  <b>{{ ttStats.shares }}</b>
+                </div>
+              </div>
+
+              <!-- Caption inferior -->
+              <div class="tt-cap" @click.stop>
+                <b>@chevichenk</b>
+                <p>Polo Cristian Maiden 🔥</p>
+                <a
+                  href="https://www.tiktok.com/@chevichenk/video/7698177491541839120"
+                  target="_blank" rel="noopener"
+                  class="tt-link"
+                >Ver en TikTok ↗</a>
+              </div>
             </div>
           </div>
           <div class="tiktok-info">
@@ -184,7 +251,7 @@
     </section>
 
     <footer class="lf">
-      <span>© PoloPrint · Estampado a pedido</span>
+      <span>© BubuShopia · Estampado a pedido</span>
       <router-link to="/tracking">Seguimiento de pedido</router-link>
       <router-link to="/admin/login" class="adm">Acceso administrador</router-link>
     </footer>
@@ -192,23 +259,63 @@
 </template>
 
 <script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import OrderLookup from '../components/OrderLookup.vue'
 import { useRouter } from 'vue-router'
 import { useStore } from '../store/index'
+import { bodyOutline } from '../data/molds'
+import { useLanding } from '../store/landing'
 
 const store = useStore()
+const landing = useLanding()
 const router = useRouter()
+
+// Silueta del polo: la misma que usa el editor 2D (talla M, vista frontal)
+const poloPath = bodyOutline('M', 'front')
+// Cuello tipo polo: banda sobre el cuello del outline (drop 11.5 cm en talla M)
+const collarPath = [
+  'M -10 0',
+  'C -10 8.28 -5.5 11.5 0 11.5',
+  'C 5.5 11.5 10 8.28 10 0',
+  'L 10.8 -1.4',
+  'C 10.8 6.3 6.2 9.4 0 9.4',
+  'C -6.2 9.4 -10.8 6.3 -10.8 -1.4',
+  'Z',
+].join(' ')
+
+// ── Hero carousel (administrable desde el panel) ──────
+const slides = computed(() => landing.slides)
+const cur = ref(0)
+const curI = computed(() => Math.min(cur.value, Math.max(0, slides.value.length - 1)))
+let timer: ReturnType<typeof setInterval> | undefined
+
+function tick() { const n = slides.value.length; if (n) cur.value = (cur.value + 1) % n }
+function pauseSlides() { if (timer) { clearInterval(timer); timer = undefined } }
+function resumeSlides() { if (!timer) timer = setInterval(tick, 5000) }
+function go(i: number) { cur.value = i; pauseSlides(); resumeSlides() }
+
+onMounted(resumeSlides)
+onUnmounted(() => { pauseSlides(); ttVideo.value?.pause() })
+
+// ── TikTok video card (video local) ────────────────────
+const ttVideo = ref<HTMLVideoElement>()
+const _ttPlaying = ref(false)
+const ttPlaying = computed({
+  get: () => _ttPlaying.value,
+  set(v) {
+    _ttPlaying.value = v
+    const el = ttVideo.value
+    if (el) { v ? el.play() : el.pause() }
+  },
+})
+// Stats de muestra (sin API pública gratuita de TikTok para estos datos)
+const ttStats = { likes: '10.9K', comments: '266', shares: '4243' }
 
 function pickDesign(id: string, designUrl: string, _thumb: string) {
   store.setPopularDesign(id, designUrl)
   router.push('/design')
 }
 
-function onThumbError(e: Event) {
-  const img = e.target as HTMLImageElement
-  img.style.background = '#333'
-  img.style.minHeight = '120px'
-}
 </script>
 
 <style scoped>
@@ -249,22 +356,58 @@ function onThumbError(e: Event) {
 }
 .stat span { font-size: 16px; }
 
-/* ── Polo preview ────────────────────────────────────────── */
+/* ── Hero carousel ───────────────────────────────────────── */
 .hero-preview { display: flex; justify-content: center; }
-.polo-preview-box {
-  position: relative; width: 300px;
-  filter: drop-shadow(0 20px 60px rgba(47,95,232,0.28));
+.hcarousel {
+  position: relative; width: min(430px, 100%); aspect-ratio: 4 / 5;
+  filter: drop-shadow(0 24px 70px rgba(47,95,232,0.22));
 }
-.polo-svg { width: 100%; height: auto; }
-.preview-pulse {
-  position: absolute; inset: -20px;
-  border-radius: 50%; border: 2px solid color-mix(in srgb, var(--pr) 22%, transparent);
-  animation: pulse 2.5s ease-in-out infinite;
+.hslide {
+  position: absolute; inset: 0;
+  border-radius: 22px; overflow: hidden;
+  opacity: 0; transition: opacity 0.9s ease;
+  box-shadow: 0 30px 90px rgba(0,0,0,0.55);
 }
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 0.5; }
-  50% { transform: scale(1.05); opacity: 0.1; }
+.hslide.active { opacity: 1; }
+.hslide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hslide.active img { animation: hzoom 6.5s ease-out forwards; }
+@keyframes hzoom { from { transform: scale(1.10); } to { transform: scale(1); } }
+.hslide::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.10) 0%, transparent 42%, rgba(0,0,0,0.72) 100%);
 }
+.hslide-cap {
+  position: absolute; left: 22px; right: 24px; bottom: 44px; z-index: 2; color: #fff;
+}
+.hslide-cap b { display: block; font-size: 16px; margin-bottom: 2px; }
+.hslide-cap span { font-size: 12.5px; color: rgba(255,255,255,0.78); }
+
+/* Mini polo card: la misma foto impresa */
+.polo-card {
+  position: absolute; right: -20px; bottom: 96px; width: 124px; z-index: 4;
+  background: var(--bg2); border: 1px solid var(--bd); border-radius: 16px;
+  padding: 10px 10px 6px; transform: rotate(4deg);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.5);
+}
+.polo-card svg { display: block; width: 100%; height: auto; }
+.pc-tag {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 10.5px; font-weight: 600; color: var(--txt2);
+  padding-top: 6px; white-space: nowrap;
+}
+.pc-tag i { color: var(--pr); font-style: normal; font-size: 11px; }
+
+/* Dots */
+.hdots {
+  position: absolute; left: 22px; bottom: 20px; z-index: 5;
+  display: flex; gap: 7px;
+}
+.hdots button {
+  width: 22px; height: 4px; border-radius: 2px; border: none; padding: 0;
+  background: rgba(255,255,255,0.35); cursor: pointer;
+  transition: all 0.25s;
+}
+.hdots button.on { width: 34px; background: #fff; }
 
 /* ── Features bar ────────────────────────────────────────── */
 .features-bar {
@@ -293,8 +436,10 @@ function onThumbError(e: Event) {
 .design-card:hover { transform: translateY(-4px); }
 .design-thumb {
   position: relative; aspect-ratio: 1; overflow: hidden; background: var(--bg3);
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--pr) 9%, var(--bg3)) 0%, var(--bg3) 72%);
 }
-.design-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.design-polo { width: 76%; height: auto; filter: drop-shadow(0 12px 26px rgba(0,0,0,0.4)); }
 .design-overlay {
   position: absolute; inset: 0;
   background: color-mix(in srgb, var(--pr) 90%, transparent);
@@ -318,12 +463,51 @@ function onThumbError(e: Event) {
   display: grid; grid-template-columns: 1fr 1.5fr; gap: 48px; align-items: center;
 }
 .tiktok-embed { display: flex; align-items: center; justify-content: center; }
-.tiktok-placeholder {
-  text-align: center; padding: 40px;
+
+/* Player estilo TikTok con video local */
+.ttplayer {
+  position: relative; width: min(280px, 100%); aspect-ratio: 9 / 16;
+  border-radius: 14px; overflow: hidden; margin: 16px 0;
+  background: #000; cursor: pointer;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.5);
 }
-.tiktok-icon {
-  display: block; font-size: 48px; margin-bottom: 16px;
-  color: var(--txt3);
+.ttplayer video {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+}
+.ttplayer::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.72) 100%);
+}
+.tt-play {
+  position: absolute; inset: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: center;
+}
+.tt-play span {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+  color: #fff; font-size: 24px;
+  display: flex; align-items: center; justify-content: center;
+  padding-left: 5px;
+}
+.tt-stats {
+  position: absolute; right: 10px; bottom: 110px; z-index: 4;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.tt-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: #fff; font-size: 11px;
+}
+.tt-stat-ic { font-size: 22px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6)); }
+.tt-stat b { font-size: 11px; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+.tt-cap {
+  position: absolute; left: 12px; right: 56px; bottom: 12px; z-index: 4; color: #fff;
+}
+.tt-cap b { font-size: 13px; }
+.tt-cap p { font-size: 11.5px; color: rgba(255,255,255,0.82); margin: 3px 0 7px; }
+.tt-link {
+  font-size: 11px; color: #fff; font-weight: 600;
+  background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3);
+  padding: 4px 10px; border-radius: 999px; text-decoration: none;
 }
 .tiktok-info h3 { font-size: 1.3rem; margin-bottom: 12px; }
 .tiktok-info p { margin-bottom: 16px; }
@@ -341,12 +525,18 @@ function onThumbError(e: Event) {
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 900px) {
   .hero-content { grid-template-columns: 1fr; gap: 40px; }
-  .hero-preview { display: none; }
+  .hero-preview { justify-content: center; }
+  .hcarousel { width: min(360px, 100%); }
+  .polo-card { right: 6px; bottom: 80px; width: 96px; }
   .features-grid { grid-template-columns: repeat(2, 1fr); }
   .tiktok-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .hero { padding: 60px 0 40px; min-height: auto; }
+  .hcarousel { width: min(300px, 100%); aspect-ratio: 1 / 1; }
+  .polo-card { width: 84px; bottom: 64px; }
+  .hslide-cap { left: 16px; right: 16px; bottom: 36px; }
+  .hdots { left: 16px; bottom: 16px; }
   .features-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
   .hero-cta { flex-direction: column; }
 }
