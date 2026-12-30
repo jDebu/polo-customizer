@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useStore } from '../store/index'
+import type { DesignEntry } from '../store/types'
 import MiniPolo from './MiniPolo.vue'
 import Icon from './Icon.vue'
 import { POLO_COLORS } from '../data/catalog'
@@ -9,35 +11,42 @@ import { SIZE_IDS, SIZE_TABLE, MOLD_BY_ID, sizeFactor, type SizeId } from '../da
 
 const store = useStore()
 const catalog = useCatalog()
-const full = ref(false)
+const router = useRouter()
+const fullDesign = ref('')
 const guideOpen = ref(false)
-
-const hasBack = computed(() => store.design.placedImages.some(i => i.panel === 'back'))
-const hasFront = computed(() => store.design.placedImages.some(i => i.panel === 'front'))
-const view = computed<'front' | 'back'>(() => (hasFront.value || !hasBack.value ? 'front' : 'back'))
 
 const colorName = (hex: string) => POLO_COLORS.find(c => c.value.toLowerCase() === hex.toLowerCase())?.label ?? hex
 const n1 = (v: number) => (Math.round(v * 10) / 10).toString().replace('.', ',')
 
+/** Cara en la miniatura: frente si el diseño lo usa; si solo usa espalda, espalda. */
+const viewOf = (d: DesignEntry): 'front' | 'back' =>
+  d.config.placedImages.some(i => i.panel === 'front') || !d.config.placedImages.some(i => i.panel === 'back') ? 'front' : 'back'
+
 /** Medida real del estampado principal en la talla de esa línea. */
-function printNote(size: SizeId) {
+function printNote(d: DesignEntry, size: SizeId) {
   const k = sizeFactor(size)
-  const out = store.design.placedImages
+  const out = d.config.placedImages
     .filter(i => i.panel === 'front' || i.panel === 'back')
     .slice(0, 2)
     .map(i => `${MOLD_BY_ID[i.panel].short} ${n1(i.state.width * k)} × ${n1(i.state.height * k)} cm`)
   return out.join(' · ')
 }
-/** Índice (1-based) de una variante anterior idéntica en talla y color; 0 si no hay. */
-const dupOf = (i: number) => {
-  const l = store.lines[i]
-  return store.lines.findIndex((o, j) => j < i && o.size === l.size && o.color.toLowerCase() === l.color.toLowerCase()) + 1
+/** Índice (1-based) de una variante anterior idéntica en el mismo diseño; 0 si no hay. */
+const dupOf = (d: DesignEntry, i: number) => {
+  const l = d.lines[i]
+  return d.lines.findIndex((o, j) => j < i && o.size === l.size && o.color.toLowerCase() === l.color.toLowerCase()) + 1
 }
 const price = (q: number) => q * store.orderItem.pricePerUnit
-const onQty = (id: string, q: number) => store.updateLine(id, { quantity: q })
+const onQty = (d: DesignEntry, id: string, q: number) => store.updateLine(id, { quantity: q }, d.id)
 
-function add() {
-  full.value = !store.addLine()
+function add(d: DesignEntry) {
+  fullDesign.value = store.addLine(d.id) ? '' : d.id
+}
+
+/** Lápiz: vuelve al editor con este diseño activo; las variantes quedan en el store. */
+function editDesign(d: DesignEntry) {
+  store.setActiveDesign(d.id)
+  router.push('/design')
 }
 </script>
 
@@ -46,25 +55,35 @@ function add() {
     <div class="head">
       <div>
         <h3 id="lines-h" class="section-label">Tu pedido</h3>
-        <p class="sub">Mismo diseño en varias tallas y colores. Cada línea es una combinación.</p>
+        <p class="sub">Cada diseño tiene sus variantes de talla y color. El lápiz abre el editor para ajustar la estampa.</p>
       </div>
     </div>
 
-    <ul class="list">
-      <li v-for="(l, idx) in store.lines" :key="l.id" class="line">
+    <div v-for="(d, di) in store.designs" :key="d.id" class="dgroup">
+      <div class="d-head">
+        <div class="d-tile" aria-hidden="true"><MiniPolo size="M" :color="d.config.poloColor" :view="viewOf(d)" :design="d.config" /></div>
+        <div class="d-meta">
+          <p class="d-title">Diseño {{ di + 1 }}</p>
+          <p class="d-sum">{{ d.config.placedImages.length }} imagen{{ d.config.placedImages.length === 1 ? '' : 'es' }}</p>
+        </div>
+        <button class="edit" :aria-label="`Editar diseño ${di + 1}`" @click="editDesign(d)"><Icon name="pencil" :size="18" /><span class="edit-t">Editar</span></button>
+      </div>
+
+      <ul class="list">
+      <li v-for="(l, idx) in d.lines" :key="l.id" class="line">
         <div class="l-head">
-          <div class="tile" aria-hidden="true"><MiniPolo :size="l.size" :color="l.color" :view="view" /></div>
+          <div class="tile" aria-hidden="true"><MiniPolo :size="l.size" :color="l.color" :view="viewOf(d)" :design="d.config" /></div>
           <div class="l-meta">
             <div class="l-top">
               <p class="l-title">Variante {{ idx + 1 }}</p>
-              <button v-if="store.lines.length > 1" class="del" :aria-label="`Quitar variante ${idx + 1}`" @click="store.removeLine(l.id)"><Icon name="trash" :size="18" /></button>
+              <button v-if="d.lines.length > 1" class="del" :aria-label="`Quitar variante ${idx + 1} del diseño ${di + 1}`" @click="store.removeLine(l.id, d.id)"><Icon name="trash" :size="18" /></button>
             </div>
             <p class="l-sum">{{ l.size }} · {{ colorName(l.color) }}</p>
             <div class="l-bot">
               <div class="qty" role="group" :aria-label="`Cantidad de la variante ${idx + 1}`">
-                <button :disabled="l.quantity <= 1" aria-label="Una menos" @click="onQty(l.id, l.quantity - 1)"><Icon name="minus" :size="18" /></button>
+                <button :disabled="l.quantity <= 1" aria-label="Una menos" @click="onQty(d, l.id, l.quantity - 1)"><Icon name="minus" :size="18" /></button>
                 <output aria-live="polite">{{ l.quantity }}</output>
-                <button :disabled="l.quantity >= store.MAX_PER_LINE" aria-label="Una más" @click="onQty(l.id, l.quantity + 1)"><Icon name="plus" :size="18" /></button>
+                <button :disabled="l.quantity >= store.MAX_PER_LINE" aria-label="Una más" @click="onQty(d, l.id, l.quantity + 1)"><Icon name="plus" :size="18" /></button>
               </div>
               <p class="amt">S/ {{ price(l.quantity) }}</p>
             </div>
@@ -78,7 +97,7 @@ function add() {
               <button v-for="s in catalog.sizes" :key="s" class="size" :class="{ on: l.size === s, out: !catalog.isAvailable(l.color, s) }"
                       :aria-pressed="l.size === s" :disabled="!catalog.isAvailable(l.color, s) && l.size !== s"
                       :aria-label="catalog.isAvailable(l.color, s) ? s : `${s}, agotada en este color`"
-                      @click="store.updateLine(l.id, { size: s as SizeId })">{{ s }}</button>
+                      @click="store.updateLine(l.id, { size: s as SizeId }, d.id)">{{ s }}</button>
             </div>
           </fieldset>
           <fieldset class="grp">
@@ -87,22 +106,23 @@ function add() {
               <button v-for="c in catalog.colors" :key="c.value" class="swatch" :class="{ on: l.color.toLowerCase() === c.value.toLowerCase(), out: !catalog.isAvailable(c.value, l.size) }"
                       :style="{ background: c.value }" :disabled="!catalog.isAvailable(c.value, l.size) && l.color.toLowerCase() !== c.value.toLowerCase()"
                       :aria-label="catalog.isAvailable(c.value, l.size) ? c.label : `${c.label}, agotado en talla ${l.size}`" :aria-pressed="l.color.toLowerCase() === c.value.toLowerCase()"
-                      @click="store.updateLine(l.id, { color: c.value })">
+                      @click="store.updateLine(l.id, { color: c.value }, d.id)">
                 <Icon v-if="l.color.toLowerCase() === c.value.toLowerCase()" name="check" :size="15" class="ck" />
               </button>
             </div>
           </fieldset>
           <p v-if="!catalog.isAvailable(l.color, l.size)" class="dup bad" role="alert"><Icon name="alert" :size="15" /> Esta combinación ya no está disponible con el proveedor. Elige otra talla o color.</p>
-          <p v-if="dupOf(idx)" class="dup" role="status"><Icon name="info" :size="15" /> Igual que la variante {{ dupOf(idx) }}: se sumarán las cantidades al continuar.</p>
-          <p class="note">Pecho {{ SIZE_TABLE[l.size].chest }} cm · largo {{ SIZE_TABLE[l.size].length }} cm<template v-if="printNote(l.size)"> · {{ printNote(l.size) }}</template></p>
+          <p v-if="dupOf(d, idx)" class="dup" role="status"><Icon name="info" :size="15" /> Igual que la variante {{ dupOf(d, idx) }}: se sumarán las cantidades al continuar.</p>
+          <p class="note">Pecho {{ SIZE_TABLE[l.size].chest }} cm · largo {{ SIZE_TABLE[l.size].length }} cm<template v-if="printNote(d, l.size)"> · {{ printNote(d, l.size) }}</template></p>
         </div>
       </li>
-    </ul>
+      </ul>
 
-    <button class="add" :disabled="store.lines.length >= store.MAX_LINES" @click="add">
-      <Icon name="plus" :size="18" /> Agregar otra talla o color
-    </button>
-    <p v-if="full" class="warn" role="alert">Máximo {{ store.MAX_LINES }} variantes por pedido.</p>
+      <button class="add" :disabled="d.lines.length >= store.MAX_LINES" @click="add(d)">
+        <Icon name="plus" :size="18" /> Agregar otra talla o color
+      </button>
+      <p v-if="fullDesign === d.id" class="warn" role="alert">Máximo {{ store.MAX_LINES }} variantes por diseño.</p>
+    </div>
 
     <div class="foot">
       <p><b>{{ store.totalPieces }}</b> polo{{ store.totalPieces === 1 ? '' : 's' }} · S/ {{ store.orderItem.pricePerUnit }} c/u</p>
@@ -120,6 +140,16 @@ function add() {
 .sub { font-size: 13px; color: var(--txt2); margin: 0 0 14px; }
 .dup { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--warn); line-height: 1.4; }
 .dup :deep(svg) { flex-shrink: 0; margin-top: 1px; }
+.dgroup { margin-bottom: 18px; }
+.dgroup:last-of-type { margin-bottom: 0; }
+.d-head { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-bottom: 10px; }
+.d-tile { width: 56px; aspect-ratio: 92 / 96; border-radius: 10px; background: linear-gradient(160deg, #e6e8ed, #cdd1d9); padding: 3px; }
+.d-tile :deep(svg) { width: 100%; height: 100%; display: block; }
+.d-meta { min-width: 0; }
+.d-title { font-weight: 700; font-size: 15px; }
+.d-sum { font-size: 12.5px; color: var(--txt2); margin-top: 2px; }
+.edit { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--bd2); border-radius: 10px; background: transparent; color: var(--txt2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.edit:hover { border-color: var(--ac-dark); color: var(--ac); }
 .list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .line { display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--bg3); border: 1px solid var(--bd); border-radius: var(--radius-lg); }
 .l-head { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: center; }
@@ -165,6 +195,6 @@ function add() {
 .tbl th { color: var(--txt2); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 button:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
-@media (max-width: 420px) { .l-head { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; } .line { padding: 12px; } .qty button { width: 44px; } }
+@media (max-width: 420px) { .l-head { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; } .line { padding: 12px; } .qty button { width: 44px; } .edit-t { display: none; } }
 @media (prefers-reduced-motion: reduce) { .size, .swatch { transition: none; } }
 </style>

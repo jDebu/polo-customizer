@@ -6,15 +6,16 @@
 import { computed } from 'vue'
 import { useStore } from '../store/index'
 import { MOLD_BY_ID, SIZE_TABLE, bodyOutline, neckPath, sizeFactor, type SizeId } from '../data/molds'
+import type { DesignConfig } from '../store/types'
 
-const props = withDefaults(defineProps<{ size: SizeId; color: string; view?: 'front' | 'back'; label?: string }>(), { view: 'front' })
+const props = withDefaults(defineProps<{ size: SizeId; color: string; view?: 'front' | 'back'; label?: string; design?: DesignConfig }>(), { view: 'front' })
 const store = useStore()
 
 const f = computed(() => sizeFactor(props.size))
 const mold = computed(() => MOLD_BY_ID[props.view === 'front' ? 'front' : 'back'])
 const outline = computed(() => bodyOutline(props.size, props.view))
 const neck = computed(() => neckPath(props.size, props.view))
-const images = computed(() => store.design.placedImages.filter(i => i.panel === mold.value.id))
+const images = computed(() => (props.design ?? store.design).placedImages.filter(i => i.panel === mold.value.id))
 const origin = computed(() => `translate(${(-mold.value.limit.w * f.value) / 2} ${mold.value.limit.top * f.value}) scale(${f.value})`)
 
 const dark = computed(() => {

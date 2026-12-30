@@ -4,6 +4,7 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 16 })
 const PATHS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
+  pencil: 'M17 3l4 4L8 20l-5 1 1-5L17 3z',
   reset: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5',
   rotate: 'M21 12a9 9 0 1 1-3-6.7M21 4v5h-5',
   flip: 'M12 3v18M8 7l-5 5 5 5V7zM16 7l5 5-5 5V7z',

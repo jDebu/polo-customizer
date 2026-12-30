@@ -178,7 +178,7 @@ function validate() {
 const linesError = ref('')
 function next() {
   linesError.value = ''
-  if (store.lines.some(l => !catalog.isAvailable(l.color, l.size))) {
+  if (store.designs.some(d => d.lines.some(l => !catalog.isAvailable(l.color, l.size)))) {
     linesError.value = 'Hay variantes que ya no están disponibles. Cámbialas para continuar.'
     document.querySelector('.lines')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
     return
