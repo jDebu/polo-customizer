@@ -8,7 +8,7 @@
     </header>
 
     <div class="dv-body">
-      <div class="a-nav"><MoldNav /></div>
+      <div class="a-nav"><DesignTabs /><MoldNav /></div>
 
       <div class="a-edit"><MoldEditor @request-upload="fileInput?.click()" @drop-file="processFile" /></div>
       <div class="a-3d"><PoloViewer3D ref="viewer" /></div>
@@ -29,7 +29,8 @@
     <footer class="dv-foot">
       <div class="foot-info" aria-live="polite">
         <p class="fi-main">
-          <template v-if="canProceed">{{ imgCount }} imagen{{ imgCount === 1 ? '' : 'es' }} en el diseño</template>
+          <template v-if="canProceed">{{ imgCount }} imagen{{ imgCount === 1 ? '' : 'es' }} en el diseño{{ store.designs.length > 1 ? ` · ${store.designs.length} diseños` : '' }}</template>
+          <template v-else-if="store.designs.length > 1 && emptyIdx >= 0">El diseño {{ emptyIdx + 1 }} no tiene imágenes</template>
           <template v-else>Sube una imagen para continuar</template>
         </p>
         <p class="fi-sub">Talla {{ store.sizeId }} · {{ colorLabel }} · {{ store.design.sleeveType === 'short' ? 'manga corta' : 'manga larga' }}</p>
@@ -44,12 +45,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import PoloViewer3D from '../components/PoloViewer3D.vue'
 import MoldEditor from '../components/MoldEditor.vue'
 import MoldNav from '../components/MoldNav.vue'
 import DesignControls from '../components/DesignControls.vue'
+import DesignTabs from '../components/DesignTabs.vue'
 import Icon from '../components/Icon.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
 import { useStore } from '../store/index'
@@ -65,7 +67,9 @@ const mobileView = ref<'2d' | '3d'>('2d')
 const proceeding = ref(false)
 
 const imgCount = computed(() => store.design.placedImages.length)
-const canProceed = computed(() => imgCount.value > 0 || !!store.design.popularDesignId)
+/** Índice del primer diseño sin imágenes; -1 si todos están listos. */
+const emptyIdx = computed(() => store.designs.findIndex(d => !d.config.placedImages.length && !d.config.popularDesignId))
+const canProceed = computed(() => emptyIdx.value === -1)
 const colorLabel = computed(() => POLO_COLORS.find(c => c.value === store.design.poloColor)?.label ?? '')
 
 let errTimer = 0
@@ -94,12 +98,21 @@ function processFile(file: File) {
 async function tryProceed() {
   if (!canProceed.value || proceeding.value) return
   proceeding.value = true
+  const prev = store.activeDesignId
   try {
-    store.setRenderCaptures((await viewer.value?.captureViews()) ?? [])
+    // Un render por diseño: se activa cada uno, se espera a que el 3D redibuje y se captura
+    for (const d of store.designs) {
+      store.setActiveDesign(d.id)
+      await nextTick()
+      await new Promise(r => setTimeout(r, 250))
+      store.setRenderCaptures((await viewer.value?.captureViews()) ?? [])
+    }
   } catch (e) {
     console.warn('[design] captureViews', e)
+  } finally {
+    store.setActiveDesign(prev)
+    proceeding.value = false
   }
-  proceeding.value = false
   router.push('/order')
 }
 </script>
