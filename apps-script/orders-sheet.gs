@@ -91,7 +91,8 @@ function createOrder_(d) {
       if (k === 'status') return 'pending_validation' // nunca confiar en el estado que manda el navegador
       if (k === 'estimatedDelivery' || k === 'notes') return ''
       const v = d[k]
-      return v === undefined || v === null ? '' : clip_(v)
+      // 'variants' lleva el JSON de hasta 10 diseños × 10 variantes: más largo permitido
+      return v === undefined || v === null ? '' : clip_(v, k === 'variants' ? 20000 : 5000)
     })
     sh.appendRow(row)
     return { ok: true }
@@ -319,7 +320,7 @@ function findRow_(sh, headers, orderId) {
   return -1
 }
 
-function clip_(v) { return typeof v === 'string' ? v.slice(0, 5000) : v }
+function clip_(v, n) { return typeof v === 'string' ? v.slice(0, n || 5000) : v }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON)
