@@ -27,7 +27,7 @@
 
 const CFG = {
   MAX_BYTES: 5 * 1024 * 1024,          // tamaño máximo por archivo
-  MAX_FILES_PER_ORDER: 25,             // evita llenar tu Drive si alguien abusa del endpoint
+  MAX_FILES_PER_ORDER: 110,            // hasta 10 diseños × (6 imgs + 4 renders) + voucher + pedido.json
   TZ: 'America/Lima',
   ALLOWED_IMAGES: { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' },
   ORDER_ID_RE: /^PP-[A-Z0-9]+-[A-Z0-9]{4}$/,
