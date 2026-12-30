@@ -40,6 +40,15 @@ export interface DesignConfig {
   activeImageId: string | null
 }
 
+/** Un diseño del pedido: config del editor + sus variantes + renders 3D capturados. */
+export interface DesignEntry {
+  id: string
+  config: DesignConfig
+  lines: OrderLine[]            // variantes talla·color·cantidad DE ESTE diseño
+  linesTouched: boolean
+  renderCaptures: string[]
+}
+
 /** Una variante del pedido: misma estampa, distinta talla/color/cantidad. */
 export interface OrderLine {
   id: string

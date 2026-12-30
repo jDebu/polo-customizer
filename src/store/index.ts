@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type {
-  DesignConfig, OrderItem, DeliveryInfo, PaymentInfo,
+  DesignConfig, DesignEntry, OrderItem, DeliveryInfo, PaymentInfo,
   Order, OrderLine, PopularDesign, InteractionMode, ImageState, PanelId,
 } from './types'
 import { uploadOrderAssets } from '../lib/storage'
@@ -55,18 +55,47 @@ function makeId() {
 }
 
 export const useStore = defineStore('polo', () => {
-  // ── Design state ───────────────────────────────────
-  const design = ref<DesignConfig>({
-    poloColor: '#ffffff',
-    sleeveType: 'short',
-    popularDesignId: null,
-    placedImages: [],
-    activePanel: 'front',
-    activeImageId: null,
+  // ── Design state: varios diseños por pedido (máx. MAX_DESIGNS) ──
+  let designSeq = 0
+  const newDesignId = () => `d${++designSeq}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 4)}`
+  function newDesignEntry(base?: DesignConfig): DesignEntry {
+    return {
+      id: newDesignId(),
+      config: {
+        poloColor: base?.poloColor ?? '#ffffff',
+        sleeveType: base?.sleeveType ?? 'short',
+        popularDesignId: null,
+        placedImages: [],
+        activePanel: 'front',
+        activeImageId: null,
+      },
+      lines: [], linesTouched: false, renderCaptures: [],
+    }
+  }
+  const designs = ref<DesignEntry[]>([newDesignEntry()])
+  const activeDesignId = ref<string>(designs.value[0].id)
+  const MAX_DESIGNS = 10
+
+  const activeEntry = computed(() => designs.value.find(d => d.id === activeDesignId.value) ?? designs.value[0])
+  const entryOf = (id?: string) => designs.value.find(d => d.id === (id ?? activeDesignId.value)) ?? designs.value[0]
+
+  /** Diseño activo en el editor: todos los componentes siguen usando `store.design.*`. */
+  const design = computed<DesignConfig>(() => activeEntry.value.config)
+  /** Variantes del diseño activo (en checkout se itera `store.designs`). */
+  const lines = computed<OrderLine[]>({
+    get: () => activeEntry.value.lines,
+    set: v => { activeEntry.value.lines = v },
+  })
+  const linesTouched = computed<boolean>({
+    get: () => activeEntry.value.linesTouched,
+    set: v => { activeEntry.value.linesTouched = v },
+  })
+  const renderCaptures = computed<string[]>({
+    get: () => activeEntry.value.renderCaptures,
+    set: v => { activeEntry.value.renderCaptures = v },
   })
 
   const interactionMode = ref<InteractionMode>('transform')
-  const renderCaptures = ref<string[]>([])
 
   // ── Order state ────────────────────────────────────
   const orderItem = ref<OrderItem>({
@@ -75,9 +104,6 @@ export const useStore = defineStore('polo', () => {
     pricePerUnit: 45,
   })
 
-  /** Variantes del pedido (talla · color · cantidad). La estampa es la misma para todas. */
-  const lines = ref<OrderLine[]>([])
-  const linesTouched = ref(false)
   const MAX_LINES = 10, MAX_PER_LINE = 50
 
   const delivery = ref<DeliveryInfo>({
@@ -105,7 +131,8 @@ export const useStore = defineStore('polo', () => {
   const adminOrders = ref<Order[]>([])
 
   // ── Computed ───────────────────────────────────────
-  const totalPieces = computed(() => lines.value.reduce((n, l) => n + l.quantity, 0))
+  /** Piezas totales del pedido: suma de las variantes de TODOS los diseños. */
+  const totalPieces = computed(() => designs.value.reduce((n, d) => n + d.lines.reduce((m, l) => m + l.quantity, 0), 0))
   const subtotal = computed(() => orderItem.value.pricePerUnit * totalPieces.value)
   const total = computed(() => subtotal.value + delivery.value.rate)
   const landing = useLanding()
@@ -122,61 +149,75 @@ export const useStore = defineStore('polo', () => {
   function setInteractionMode(mode: InteractionMode) { interactionMode.value = mode }
   function setSize(size: SizeId) {
     orderItem.value.size = size
-    if (!linesTouched.value && lines.value.length === 1) lines.value[0].size = size
+    // Mientras el cliente no toque las variantes de un diseño, su única línea sigue la talla del editor
+    for (const e of designs.value) {
+      if (!e.linesTouched && e.lines.length === 1) e.lines[0].size = size
+    }
   }
 
   // ── Variantes del pedido ───────────────────────────
   const lineId = () => `ln-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`
   const sameVariant = (a: OrderLine, b: OrderLine) => a.size === b.size && a.color === b.color
 
-  /** Garantiza al menos una línea. Mientras el cliente no la toque, sigue la talla y el color del diseño. */
-  function ensureLines() {
-    if (lines.value.length === 0) {
-      lines.value = [{ id: lineId(), size: sizeId.value, color: design.value.poloColor, quantity: 1 }]
-    } else if (!linesTouched.value && lines.value.length === 1) {
-      lines.value[0].size = sizeId.value
-      lines.value[0].color = design.value.poloColor
+  /**
+   * Garantiza al menos una línea por diseño. Mientras el cliente no la toque,
+   * sigue la talla del editor y el color de su diseño. Sin designId: todos.
+   */
+  function ensureLines(designId?: string) {
+    const entries = designId ? [entryOf(designId)] : designs.value
+    for (const e of entries) {
+      if (e.lines.length === 0) {
+        e.lines = [{ id: lineId(), size: sizeId.value, color: e.config.poloColor, quantity: 1 }]
+      } else if (!e.linesTouched && e.lines.length === 1) {
+        e.lines[0].size = sizeId.value
+        e.lines[0].color = e.config.poloColor
+      }
     }
     orderItem.value.quantity = totalPieces.value
   }
 
-  /** Une líneas idénticas (misma talla y color) sumando cantidades. */
-  function mergeLines() {
-    const out: OrderLine[] = []
-    for (const l of lines.value) {
-      const hit = out.find(o => sameVariant(o, l))
-      if (hit) hit.quantity = Math.min(MAX_PER_LINE, hit.quantity + l.quantity)
-      else out.push(l)
+  /** Une líneas idénticas (misma talla y color) sumando cantidades. Sin designId: en todos los diseños. */
+  function mergeLines(designId?: string) {
+    const entries = designId ? [entryOf(designId)] : designs.value
+    for (const e of entries) {
+      const out: OrderLine[] = []
+      for (const l of e.lines) {
+        const hit = out.find(o => sameVariant(o, l))
+        if (hit) hit.quantity = Math.min(MAX_PER_LINE, hit.quantity + l.quantity)
+        else out.push(l)
+      }
+      e.lines = out
     }
-    lines.value = out
     orderItem.value.quantity = totalPieces.value
   }
 
-  function addLine(): boolean {
-    if (lines.value.length >= MAX_LINES) return false
-    linesTouched.value = true
+  function addLine(designId?: string): boolean {
+    const e = entryOf(designId)
+    if (e.lines.length >= MAX_LINES) return false
+    e.linesTouched = true
     const cat = useCatalog()
-    const last = lines.value[lines.value.length - 1]
-    const lastColor = last?.color ?? design.value.poloColor
+    const last = e.lines[e.lines.length - 1]
+    const lastColor = last?.color ?? e.config.poloColor
     // primera combinación libre y disponible, empezando por el color de la última variante
     const colorsOrder = [lastColor, ...cat.colors.map(c => c.value).filter(h => h.toLowerCase() !== lastColor.toLowerCase())]
     for (const hex of colorsOrder) {
       for (const s of cat.sizes) {
-        if (lines.value.some(l => l.size === s && l.color.toLowerCase() === hex.toLowerCase()) || !cat.isAvailable(hex, s)) continue
-        lines.value.push({ id: lineId(), size: s as SizeId, color: hex, quantity: 1 })
+        if (e.lines.some(l => l.size === s && l.color.toLowerCase() === hex.toLowerCase()) || !cat.isAvailable(hex, s)) continue
+        e.lines.push({ id: lineId(), size: s as SizeId, color: hex, quantity: 1 })
         orderItem.value.quantity = totalPieces.value
         return true
       }
     }
-    lines.value.push({ id: lineId(), size: 'M', color: lastColor, quantity: 1 })
+    e.lines.push({ id: lineId(), size: 'M', color: lastColor, quantity: 1 })
     orderItem.value.quantity = totalPieces.value
     return true
   }
 
-  function updateLine(id: string, patch: Partial<Pick<OrderLine, 'size' | 'color' | 'quantity'>>) {
-    const l = lines.value.find(x => x.id === id)
+  function updateLine(id: string, patch: Partial<Pick<OrderLine, 'size' | 'color' | 'quantity'>>, designId?: string) {
+    const e = entryOf(designId)
+    const l = e.lines.find(x => x.id === id)
     if (!l) return
-    linesTouched.value = true
+    e.linesTouched = true
     if (patch.size) l.size = patch.size
     if (patch.color) l.color = patch.color
     if (patch.quantity !== undefined) l.quantity = Math.max(1, Math.min(MAX_PER_LINE, Math.round(patch.quantity)))
@@ -184,10 +225,11 @@ export const useStore = defineStore('polo', () => {
     orderItem.value.quantity = totalPieces.value
   }
 
-  function removeLine(id: string) {
-    if (lines.value.length <= 1) return
-    linesTouched.value = true
-    lines.value = lines.value.filter(l => l.id !== id)
+  function removeLine(id: string, designId?: string) {
+    const e = entryOf(designId)
+    if (e.lines.length <= 1) return
+    e.linesTouched = true
+    e.lines = e.lines.filter(l => l.id !== id)
     orderItem.value.quantity = totalPieces.value
   }
 
@@ -297,6 +339,43 @@ export const useStore = defineStore('polo', () => {
 
   function setRenderCaptures(captures: string[]) { renderCaptures.value = captures }
 
+  // ── Diseños del pedido ─────────────────────────────
+  function setActiveDesign(id: string) {
+    if (designs.value.some(d => d.id === id)) activeDesignId.value = id
+  }
+
+  /** Nuevo diseño vacío (hereda color y manga del activo) y lo activa. Devuelve '' si se llegó al máximo. */
+  function addDesign(): string {
+    if (designs.value.length >= MAX_DESIGNS) return ''
+    const e = newDesignEntry(activeEntry.value.config)
+    designs.value.push(e)
+    activeDesignId.value = e.id
+    return e.id
+  }
+
+  /** Elimina un diseño (mínimo 1). Si era el activo, se activa el anterior. */
+  function removeDesign(id: string): boolean {
+    if (designs.value.length <= 1) return false
+    const i = designs.value.findIndex(d => d.id === id)
+    if (i < 0) return false
+    designs.value.splice(i, 1)
+    if (activeDesignId.value === id) activeDesignId.value = designs.value[Math.max(0, i - 1)].id
+    return true
+  }
+
+  /** Copia la configuración e imágenes de un diseño (sin sus variantes) y la activa. Devuelve '' si se llegó al máximo. */
+  function duplicateDesign(id: string): string {
+    const src = designs.value.find(d => d.id === id)
+    if (!src || designs.value.length >= MAX_DESIGNS) return ''
+    const e = newDesignEntry()
+    e.config = JSON.parse(JSON.stringify(src.config)) as DesignConfig
+    // File no sobrevive el JSON: el src (data URL) ya cubre la subida
+    e.config.placedImages.forEach(i => (i.file = null))
+    designs.value.push(e)
+    activeDesignId.value = e.id
+    return e.id
+  }
+
   // ── Delivery actions ───────────────────────────────
   function setDepartment(dept: string) {
     delivery.value.department = dept
@@ -354,17 +433,21 @@ export const useStore = defineStore('polo', () => {
       ensureLines()
       const id = (pendingOrderId ??= generateOrderId())
       const k = factor.value, r1 = (v: number) => Math.round(v * 10) / 10
-      const designs = design.value.placedImages.map((i, n) => ({ src: i.src, label: i.panel, n }))
+      // Todas las imágenes de todos los diseños, etiquetadas por diseño
+      const designImgs = designs.value.flatMap((e, d) =>
+        e.config.placedImages.map((i, n) => ({ src: i.src, label: `d${d + 1}-${i.panel}`, n })),
+      )
+      const allLines = designs.value.flatMap(e => e.lines)
       const pieces = totalPieces.value
       const colorName = (hex: string) => POLO_COLORS.find(c => c.value.toLowerCase() === hex.toLowerCase())?.label ?? hex
-      const variantes = lines.value.map(l => ({ talla: l.size, color: colorName(l.color), hex: l.color, cantidad: l.quantity }))
+      const variantes = allLines.map(l => ({ talla: l.size, color: colorName(l.color), hex: l.color, cantidad: l.quantity }))
 
       // Voucher, diseños y renders → carpeta del pedido en Drive (o ImgBB si Drive no está configurado)
       const assets = await uploadOrderAssets(id, {
         period: limaPeriod(),
         voucher: payment.value.voucherFile,
-        designs,
-        renders: renderCaptures.value,
+        designs: designImgs,
+        renders: designs.value.flatMap(e => e.renderCaptures),
         onProgress: (done, total) => { submitProgress.value = { phase: 'upload', done, total } },
         meta: (u) => ({
           pedido: id, creado: limaDateTime(), variantes, piezas: pieces,
@@ -372,9 +455,10 @@ export const useStore = defineStore('polo', () => {
           cliente: { nombre: delivery.value.recipientName, telefono: delivery.value.phone },
           pago: { metodo: payment.value.method, voucher: u.voucherUrl },
           // Medidas reales (cm) en la talla de referencia, desde la esquina sup. izq. del límite del molde.
-          // Para otra talla se multiplican por (pecho de esa talla / 52).
-          estampados: design.value.placedImages.map((i, n) => ({
-            molde: i.panel, archivo: u.designUrls[n] || i.src,
+          // Para otra talla se multiplican por (pecho de esa talla / 52). 'diseno' = 1..N según orden en la pestaña.
+          // designUrls[] está en el mismo orden que designImgs (plano por diseño).
+          estampados: designs.value.flatMap((e, d) => e.config.placedImages.map(i => ({ d, i }))).map(({ d, i }, n) => ({
+            diseno: d + 1, molde: i.panel, archivo: u.designUrls[n] || i.src,
             ancho_cm: r1(i.state.width * k), alto_cm: r1(i.state.height * k),
             x_cm: r1(i.state.x * k), y_cm: r1(i.state.y * k), rotacion: i.state.rotation, espejo: i.state.flipH,
           })),
@@ -387,9 +471,9 @@ export const useStore = defineStore('polo', () => {
       const order: Order = {
         orderId: id,
         createdAt: nowISO(),
-        design: design.value,
-        item: { ...orderItem.value, size: lines.value[0].size, quantity: pieces },
-        lines: lines.value.map(l => ({ ...l })),
+        design: designs.value[0].config,
+        item: { ...orderItem.value, size: allLines[0]?.size ?? orderItem.value.size, quantity: pieces },
+        lines: allLines.map(l => ({ ...l })),
         delivery: delivery.value,
         payment: { ...payment.value, voucherUrl },
         status: 'pending_validation',
@@ -429,13 +513,14 @@ export const useStore = defineStore('polo', () => {
     currentOrderId.value = null
     pendingOrderId = null
     submitError.value = null
-    lines.value = []
-    linesTouched.value = false
+    designs.value = [newDesignEntry()]
+    activeDesignId.value = designs.value[0].id
     payment.value = { method: 'yape', voucherFile: null, voucherUrl: null }
   }
 
   return {
-    design, interactionMode, orderItem, lines, delivery, payment,
+    design, designs, activeDesignId, MAX_DESIGNS, interactionMode, orderItem, lines, delivery, payment,
+    setActiveDesign, addDesign, removeDesign, duplicateDesign,
     currentOrderId, submitting, submitError, submitProgress,
     isAdmin, adminToken, adminOrders, setPrice,
     subtotal, total, totalPieces, popularDesigns, deliveryRates,
