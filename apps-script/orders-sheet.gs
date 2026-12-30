@@ -91,7 +91,7 @@ function createOrder_(d) {
       if (k === 'status') return 'pending_validation' // nunca confiar en el estado que manda el navegador
       if (k === 'estimatedDelivery' || k === 'notes') return ''
       const v = d[k]
-      // 'variants' lleva el JSON de hasta 10 diseños × 10 variantes: más largo permitido
+      // 'variants' lleva el JSON de hasta 5 diseños × 5 variantes: más largo permitido
       return v === undefined || v === null ? '' : clip_(v, k === 'variants' ? 20000 : 5000)
     })
     sh.appendRow(row)

@@ -6,7 +6,7 @@ cambios acotados en admin y landing.
 
 ---
 
-## 1. Varios diseños por pedido (máx. 10)
+## 1. Varios diseños por pedido (máx. 5)
 
 ### Modelo de datos
 
@@ -37,7 +37,7 @@ En el store:
 - Las `lines` globales se mueven **dentro de cada entry** (`entry.lines`). Se
   conserva `lines` como computed al entry activo solo para compatibilidad interna;
   la UI de checkout iterará `store.designs`.
-- `MAX_DESIGNS = 10`.
+- `MAX_DESIGNS = 5`.
 
 Nuevas acciones:
 
@@ -57,7 +57,7 @@ en checkout siempre se indica el designId).
 - Barra de pestañas de diseños justo encima de `MoldNav` (zona `.a-nav`) o como fila
   en `dv-head`: `Diseño 1 · Diseño 2 · [+]` — clicable, activa remarcada, botón `×`
   por pestaña para eliminar (con confirmación si tiene imágenes), `+` deshabilitado
-  en 10.
+  en 5.
 - Mismo editor para todas: al cambiar `activeDesignId`, `MoldEditor`/`PoloViewer3D`
   re-renderizan con el config activo (ya son reactivos a `store.design`).
 - `canProceed` exige que **todo** diseño tenga ≥1 imagen o `popularDesignId`
@@ -177,7 +177,7 @@ set(v) {
 Riesgos principales: la captura de renders por diseño (serializar `captureViews` con
 cambios de `activeDesignId` — el 3D debe terminar de re-renderizar antes de capturar;
 posible `await nextTick()` + pequeño delay por diseño), y el volumen de subida
-(10 diseños × (imágenes + 4 renders) puede superar el tiempo de upload — el progreso
+(5 diseños × (imágenes + 4 renders) puede superar el tiempo de upload — el progreso
 `submitProgress` ya muestra done/total y escalará solo).
 
 ## Verificación

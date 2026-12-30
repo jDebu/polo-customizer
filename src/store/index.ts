@@ -74,7 +74,7 @@ export const useStore = defineStore('polo', () => {
   }
   const designs = ref<DesignEntry[]>([newDesignEntry()])
   const activeDesignId = ref<string>(designs.value[0].id)
-  const MAX_DESIGNS = 10
+  const MAX_DESIGNS = 5
 
   const activeEntry = computed(() => designs.value.find(d => d.id === activeDesignId.value) ?? designs.value[0])
   const entryOf = (id?: string) => designs.value.find(d => d.id === (id ?? activeDesignId.value)) ?? designs.value[0]
@@ -104,7 +104,7 @@ export const useStore = defineStore('polo', () => {
     pricePerUnit: 45,
   })
 
-  const MAX_LINES = 10, MAX_PER_LINE = 50
+  const MAX_LINES = 5, MAX_PER_LINE = 50
 
   const delivery = ref<DeliveryInfo>({
     recipientName: '', dni: '', phone: '',
