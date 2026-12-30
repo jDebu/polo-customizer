@@ -90,6 +90,12 @@ function addDesign() {
   })
 }
 const delDesign = (i: number) => draft.value.designs.splice(i, 1)
+function moveDesign(i: number, dir: -1 | 1) {
+  const j = i + dir
+  if (j < 0 || j >= draft.value.designs.length) return
+  const [d] = draft.value.designs.splice(i, 1)
+  draft.value.designs.splice(j, 0, d)
+}
 const setDesignImg = (d: PopularDesign) => pickImage(u => { d.designUrl = u; d.thumbnailUrl = u })
 const tagsStr = (d: PopularDesign) => d.tags.join(', ')
 function setTags(d: PopularDesign, v: string) {
@@ -189,6 +195,8 @@ function resetDefaults() {
             <option value="dark">Polo oscuro</option>
           </select>
           <div class="ops">
+            <button :disabled="i === 0" aria-label="Subir" @click="moveDesign(i, -1)">↑</button>
+            <button :disabled="i === draft.designs.length - 1" aria-label="Bajar" @click="moveDesign(i, 1)">↓</button>
             <button class="del" :aria-label="`Eliminar ${d.name || 'diseño'}`" @click="delDesign(i)"><Icon name="trash" :size="18" /></button>
           </div>
         </li>

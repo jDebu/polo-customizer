@@ -183,7 +183,7 @@
               <video
                 ref="ttVideo"
                 :src="ttSrc"
-                muted loop playsinline preload="metadata"
+                loop playsinline preload="metadata"
                 @click.stop="ttPlaying = !ttPlaying"
               />
               <div v-if="!ttPlaying" class="tt-play">
@@ -306,7 +306,8 @@ const ttPlaying = computed({
   set(v) {
     _ttPlaying.value = v
     const el = ttVideo.value
-    if (el) { v ? el.play() : el.pause() }
+    // El clic es el gesto del usuario: permite reproducir con sonido
+    if (el) { v ? (el.muted = false, void el.play()) : el.pause() }
   },
 })
 // Stats de muestra (sin API pública gratuita de TikTok para estos datos)
