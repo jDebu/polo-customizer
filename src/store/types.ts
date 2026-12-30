@@ -81,20 +81,29 @@ export interface PaymentInfo {
   voucherUrl: string | null  // URL tras la subida (Drive o ImgBB)
 }
 
+/** Un diseño dentro del pedido ya registrado: su config, sus variantes y sus URLs subidas. */
+export interface OrderDesign {
+  config: DesignConfig
+  lines: OrderLine[]
+  designImageUrls: string[]
+  renderUrls: string[]
+}
+
 export interface Order {
   orderId: string
   createdAt: string
-  design: DesignConfig
+  design: DesignConfig        // primer diseño (compat con pedidos de un solo diseño)
+  designs?: OrderDesign[]     // todos los diseños del pedido, en orden
   item: OrderItem
   delivery: DeliveryInfo
   payment: PaymentInfo
   status: OrderStatus
   statusUpdatedAt: string
-  lines?: OrderLine[]        // variantes talla · color · cantidad
+  lines?: OrderLine[]        // variantes talla · color · cantidad (planas, todos los diseños)
   estimatedDelivery: string | null
   adminNotes: string
-  designImageUrls: string[]  // imgbb URLs of all uploaded design images
-  renderUrls: string[]       // URLs de renders: [frente, espalda, derecha, izquierda]
+  designImageUrls: string[]  // URLs de todas las imágenes subidas (plano por diseño)
+  renderUrls: string[]       // URLs de renders (plano por diseño: 4 por diseño)
   folderUrl?: string         // carpeta del pedido en Google Drive
 }
 

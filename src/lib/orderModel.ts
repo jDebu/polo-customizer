@@ -22,7 +22,7 @@ export const NEXT: Partial<Record<Status, { to: Status; label: string }>> = {
 /** Estados en los que el dinero ya está validado: cuentan como venta. */
 export const PAID: Status[] = ['confirmed', 'in_production', 'shipped', 'delivered']
 
-export interface AdminLine { size: string; hex: string; colorName: string; qty: number }
+export interface AdminLine { size: string; hex: string; colorName: string; qty: number; diseno?: number }
 export interface AdminOrder {
   id: string
   createdAt: Date | null
@@ -81,8 +81,12 @@ function parseLines(row: Record<string, unknown>): AdminLine[] {
   const raw = str(row.variants)
   if (raw.startsWith('[')) {
     try {
-      const arr = JSON.parse(raw) as { size: string; color: string; quantity: number }[]
-      const out = arr.map(l => ({ size: str(l.size), hex: colorHexOf(str(l.color)), colorName: colorNameOf(str(l.color)), qty: Math.max(1, num(l.quantity)) }))
+      const arr = JSON.parse(raw) as { diseno?: number; size: string; color: string; quantity: number }[]
+      const out = arr.map(l => ({
+        size: str(l.size), hex: colorHexOf(str(l.color)), colorName: colorNameOf(str(l.color)),
+        qty: Math.max(1, num(l.quantity)),
+        ...(num(l.diseno) ? { diseno: num(l.diseno) } : {}),
+      }))
       if (out.length) return out
     } catch { /* cae al texto */ }
   }

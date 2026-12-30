@@ -81,10 +81,13 @@ const showEst = computed(() => !!props.order && ['confirmed', 'in_production', '
           <section class="blk">
             <h3>Pedido</h3>
             <ul class="lines">
-              <li v-for="(l, i) in order.lines" :key="i">
-                <span class="lt"><i :style="{ background: l.hex }" />{{ l.qty }} × {{ l.size }} <span class="mu">{{ l.colorName }}</span></span>
-                <span>{{ order.unitPrice ? money(l.qty * order.unitPrice) : '' }}</span>
-              </li>
+              <template v-for="(l, i) in order.lines" :key="i">
+                <li v-if="l.diseno && l.diseno !== order.lines[i - 1]?.diseno" class="dl">Diseño {{ l.diseno }}</li>
+                <li>
+                  <span class="lt"><i :style="{ background: l.hex }" />{{ l.qty }} × {{ l.size }} <span class="mu">{{ l.colorName }}</span></span>
+                  <span>{{ order.unitPrice ? money(l.qty * order.unitPrice) : '' }}</span>
+                </li>
+              </template>
               <li><span class="mu">Envío</span><span>{{ money(order.shipping) }}</span></li>
               <li class="tt"><span>Total</span><span>{{ money(order.total) }}</span></li>
             </ul>
@@ -156,6 +159,7 @@ const showEst = computed(() => !!props.order && ['confirmed', 'in_production', '
 .mt { margin-top: 10px; }
 .lines { list-style: none; margin: 0; padding: 0; }
 .lines li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--bd); font-size: 14px; font-variant-numeric: tabular-nums; }
+.lines .dl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--txt3); border-bottom: none; padding-bottom: 0; }
 .lines .tt { border-bottom: none; font-weight: 800; font-size: 16px; padding-bottom: 0; }
 .lt { display: inline-flex; align-items: center; gap: 8px; }
 .lt i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); }

@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type {
-  DesignConfig, DesignEntry, OrderItem, DeliveryInfo, PaymentInfo,
+  DesignConfig, DesignEntry, OrderDesign, OrderItem, DeliveryInfo, PaymentInfo,
   Order, OrderLine, PopularDesign, InteractionMode, ImageState, PanelId,
 } from './types'
-import { uploadOrderAssets } from '../lib/storage'
+import { uploadOrderAssets, RENDER_NAMES } from '../lib/storage'
 import { limaPeriod } from '../lib/drive'
 import { createOrder } from '../lib/sheets'
 import { adminAuth, backendConfigured } from '../lib/adminApi'
@@ -447,11 +447,21 @@ export const useStore = defineStore('polo', () => {
         period: limaPeriod(),
         voucher: payment.value.voucherFile,
         designs: designImgs,
-        renders: designs.value.flatMap(e => e.renderCaptures),
+        // renders nombrados por diseño: render-d1-frente, render-d2-frente…
+        renders: designs.value.flatMap((e, d) =>
+          e.renderCaptures.map((r, i) => ({ src: r, name: `d${d + 1}-${RENDER_NAMES[i] ?? i}` })),
+        ),
         onProgress: (done, total) => { submitProgress.value = { phase: 'upload', done, total } },
         meta: (u) => ({
           pedido: id, creado: limaDateTime(), variantes, piezas: pieces,
-          tallaReferencia: orderItem.value.size, manga: design.value.sleeveType, total: total.value,
+          tallaReferencia: orderItem.value.size,
+          manga: designs.value.map(e => e.config.sleeveType).join(' | '), total: total.value,
+          // Resumen por diseño: a qué polo va cada variante
+          disenos: designs.value.map((e, d) => ({
+            n: d + 1, color_polo: e.config.poloColor, manga: e.config.sleeveType,
+            imagenes: e.config.placedImages.length,
+            variantes: e.lines.map(l => ({ talla: l.size, color: colorName(l.color), hex: l.color, cantidad: l.quantity })),
+          })),
           cliente: { nombre: delivery.value.recipientName, telefono: delivery.value.phone },
           pago: { metodo: payment.value.method, voucher: u.voucherUrl },
           // Medidas reales (cm) en la talla de referencia, desde la esquina sup. izq. del límite del molde.
@@ -468,10 +478,25 @@ export const useStore = defineStore('polo', () => {
       })
       const { voucherUrl, designUrls: designImageUrls, renderUrls } = assets
 
+      // URLs repartidas por diseño (los arrays planos siguen el orden de las pestañas)
+      let imgOff = 0, rendOff = 0
+      const orderDesigns: OrderDesign[] = designs.value.map(e => {
+        const od: OrderDesign = {
+          config: e.config,
+          lines: e.lines.map(l => ({ ...l })),
+          designImageUrls: designImageUrls.slice(imgOff, imgOff + e.config.placedImages.length),
+          renderUrls: renderUrls.slice(rendOff, rendOff + e.renderCaptures.length),
+        }
+        imgOff += e.config.placedImages.length
+        rendOff += e.renderCaptures.length
+        return od
+      })
+
       const order: Order = {
         orderId: id,
         createdAt: nowISO(),
         design: designs.value[0].config,
+        designs: orderDesigns,
         item: { ...orderItem.value, size: allLines[0]?.size ?? orderItem.value.size, quantity: pieces },
         lines: allLines.map(l => ({ ...l })),
         delivery: delivery.value,

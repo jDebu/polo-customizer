@@ -42,7 +42,8 @@ function flattenOrder(order: Order) {
     dni: order.delivery.dni,
     phone: order.delivery.phone,
     poloColor: v.color,
-    sleeveType: order.design.sleeveType,
+    // multi-diseño: mangas distintas por diseño, unidas con ' | '
+    sleeveType: order.designs?.length ? order.designs.map(d => d.config.sleeveType).join(' | ') : order.design.sleeveType,
     size: v.size,
     quantity: v.qty,
     pricePerUnit: order.item.pricePerUnit,
@@ -62,7 +63,12 @@ function flattenOrder(order: Order) {
     paymentMethod: order.payment.method,
     voucherUrl: order.payment.voucherUrl ?? '',
     folderUrl: order.folderUrl ?? '',
-    variants: JSON.stringify((order.lines ?? []).map(l => ({ size: l.size, color: l.color, quantity: l.quantity }))),
+    // diseno = 1..N marca a qué diseño pertenece cada variante (undefined en pedidos viejos)
+    variants: JSON.stringify(
+      order.designs?.length
+        ? order.designs.flatMap((d, di) => d.lines.map(l => ({ diseno: di + 1, size: l.size, color: l.color, quantity: l.quantity })))
+        : (order.lines ?? []).map(l => ({ size: l.size, color: l.color, quantity: l.quantity })),
+    ),
     status: order.status,
   }
 }

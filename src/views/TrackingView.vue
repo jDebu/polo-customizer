@@ -212,7 +212,10 @@ const newCart = () => { store.resetOrder(); router.push('/design') }
       <section v-if="order.lines.length" class="card sum" aria-label="Resumen del pedido">
         <h3>Tu pedido</h3>
         <ul>
-          <li v-for="(l, i) in order.lines" :key="i"><i :style="{ background: l.hex }" aria-hidden="true" /><span>{{ l.qty }} × {{ l.size }} · {{ l.colorName }}</span></li>
+          <template v-for="(l, i) in order.lines" :key="i">
+            <li v-if="l.diseno && l.diseno !== order.lines[i - 1]?.diseno" class="dl">Diseño {{ l.diseno }}</li>
+            <li><i :style="{ background: l.hex }" aria-hidden="true" /><span>{{ l.qty }} × {{ l.size }} · {{ l.colorName }}</span></li>
+          </template>
         </ul>
         <p v-if="order.total" class="tt"><span>Total pagado</span><b>{{ money(order.total) }}</b></p>
         <p v-if="order.dept" class="dp">Envío a {{ order.dept }}</p>
@@ -302,6 +305,7 @@ const newCart = () => { store.resetOrder(); router.push('/design') }
 .sum ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sum li { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--txt); }
 .sum li i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--bd2); flex-shrink: 0; }
+.sum .dl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--txt3); margin-top: 4px; }
 .tt { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bd); color: var(--txt2); }
 .tt b { font-size: 18px; color: var(--txt); font-variant-numeric: tabular-nums; }
 .dp { font-size: 13px; margin-top: 6px; }

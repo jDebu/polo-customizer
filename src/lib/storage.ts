@@ -5,14 +5,15 @@ export interface AssetInput {
   period: string
   voucher: File | null
   designs: { src: string; label: string }[]
-  renders: string[]
+  /** Renders con nombre de archivo (ej. 'd1-frente'): varios diseños → nombres por diseño. */
+  renders: { src: string; name: string }[]
   onProgress?: (done: number, total: number) => void
   /** contenido de pedido.json (solo Drive) */
   meta: (urls: { designUrls: string[]; renderUrls: string[]; voucherUrl: string; failed: string[] }) => object
 }
 export interface AssetResult { voucherUrl: string; designUrls: string[]; renderUrls: string[]; folderUrl: string }
 
-const RENDER_NAMES = ['frente', 'espalda', 'derecha', 'izquierda']
+export const RENDER_NAMES = ['frente', 'espalda', 'derecha', 'izquierda']
 
 /** Ejecuta tareas con concurrencia limitada (Apps Script tolera pocas peticiones simultáneas). */
 async function pool<T>(tasks: (() => Promise<T>)[], limit = 3): Promise<T[]> {
@@ -34,7 +35,7 @@ export async function uploadOrderAssets(orderId: string, a: AssetInput): Promise
     const jobs: Promise<string>[] = [
       a.voucher ? uploadVoucher(a.voucher) : Promise.resolve(''),
       ...a.designs.map((d, i) => uploadBase64Image(d.src, `${orderId}-design-${i}`)),
-      ...a.renders.map((r, i) => uploadBase64Image(r, `${orderId}-render-${RENDER_NAMES[i] ?? i}`)),
+      ...a.renders.map(r => uploadBase64Image(r.src, `${orderId}-render-${r.name}`)),
     ]
     let finished = 0
     a.onProgress?.(0, jobs.length)
@@ -55,7 +56,7 @@ export async function uploadOrderAssets(orderId: string, a: AssetInput): Promise
   tasks.push(async () => (a.voucher ? up('voucher', await fileToDataUrl(a.voucher)) : ''))
   a.designs.forEach((d, i) => tasks.push(async () =>
     d.src.startsWith('data:') ? up(`diseno-${i + 1}-${d.label}`, d.src) : d.src)) // diseños populares: ya son URL del catálogo
-  a.renders.forEach((r, i) => tasks.push(() => up(`render-${RENDER_NAMES[i] ?? i}`, r)))
+  a.renders.forEach(r => tasks.push(() => up(`render-${r.name}`, r.src)))
 
   const total = tasks.length + 1 // + pedido.json
   let finished = 0
